@@ -22,15 +22,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
-import { evaluateQuestionnaireVisibility } from "@/lib/conditional-logic/evaluator";
+import { evaluateQuestionnaireVisibility, evaluateCondition } from "@/lib/conditional-logic/evaluator";
 import { RuleGroup, LogicOperator } from "@/lib/conditional-logic/types";
 import { QuestionWrapper } from "./QuestionWrapper";
+import { RadarChartComponent } from "./RadarChartComponent";
+import { PrintButton } from "./PrintButton";
 
 export interface QuestionData {
     id: string;
     type: "TEXT" | "TEXTAREA" | "NUMERIC" | "PHONE" | "DATE" | "RATING" | "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
     text: string;
-    options: string[] | null;
+    options: any[] | null;
     required: boolean;
     order: number;
     ruleGroups: RuleGroup[];
@@ -51,6 +53,7 @@ interface PublicRendererProps {
     simulationAnswers?: Record<string, any>;
     onSimulationStateChange?: (answers: Record<string, any>, visibility: Record<string, boolean>) => void;
     onResetTrigger?: number; // Increment this to trigger reset from parent
+    customSubmit?: (payload: { name: string, email: string, phone: string, responses: Record<string, any> }) => Promise<void>;
 }
 
 export default function PublicRenderer({
@@ -59,6 +62,7 @@ export default function PublicRenderer({
     simulationAnswers,
     onSimulationStateChange,
     onResetTrigger = 0,
+    customSubmit,
 }: PublicRendererProps) {
     const [step, setStep] = useState<"start" | number | "lead" | "result">("start");
     const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
@@ -82,6 +86,7 @@ export default function PublicRenderer({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [report, setReport] = useState<{
         score: number;
+        dimensionScores?: Record<string, number>;
         level: string;
         title: string;
         description: string;
@@ -168,9 +173,7 @@ export default function PublicRenderer({
                 const activeGroup = q.ruleGroups.find((g) => {
                     const results = g.conditions.map((c) => {
                         const ans = answers[c.sourceQuestionId];
-                        if (ans === undefined || ans === null || ans === "") return false;
-                        // evaluateCondition inline comparison
-                        return String(ans).toLowerCase().includes(String(c.value).toLowerCase());
+                        return evaluateCondition(c, ans);
                     });
                     return g.logicOperator === "AND" ? results.every(Boolean) : results.some(Boolean);
                 });
@@ -294,6 +297,16 @@ export default function PublicRenderer({
 
         setIsSubmitting(true);
         try {
+            if (customSubmit) {
+                await customSubmit({
+                    name: leadName,
+                    email: leadEmail,
+                    phone: leadPhone,
+                    responses: answers
+                });
+                return;
+            }
+
             const response = await fetch("/api/chestionar", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -488,13 +501,17 @@ export default function PublicRenderer({
                             {/* SINGLE CHOICE */}
                             {questions[step].type === "SINGLE_CHOICE" && (questions[step].options?.length ?? 0) > 0 && (
                                 <div className="grid gap-3">
-                                    {questions[step].options!.map((opt) => {
-                                        const isSelected = answers[questions[step].id] === opt;
+                                    {questions[step].options!.map((optRaw: any) => {
+                                        const isObject = typeof optRaw === 'object' && optRaw !== null;
+                                        const label = isObject ? optRaw.label : optRaw;
+                                        const value = isObject ? optRaw.label : optRaw;
+                                        
+                                        const isSelected = answers[questions[step].id] === value;
                                         return (
                                             <button
-                                                key={opt}
+                                                key={value}
                                                 type="button"
-                                                onClick={() => handleSingleChoiceSelect(questions[step].id, opt, step as number)}
+                                                onClick={() => handleSingleChoiceSelect(questions[step].id, value, step as number)}
                                                 className={cn(
                                                     "flex w-full items-center justify-between rounded-2xl border p-4 text-left text-sm font-semibold transition-all duration-200",
                                                     isSelected
@@ -502,7 +519,7 @@ export default function PublicRenderer({
                                                         : "border-border bg-card/20 text-foreground hover:bg-card/40 hover:border-zinc-400/40"
                                                 )}
                                             >
-                                                <span>{opt}</span>
+                                                <span>{label}</span>
                                                 <div className={cn("flex h-5 w-5 items-center justify-center rounded-full border transition-all", isSelected ? "border-zinc-50 bg-zinc-50 text-zinc-900 dark:border-zinc-900 dark:bg-zinc-900 dark:text-zinc-50" : "border-muted-foreground/40")}>
                                                     {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                                                 </div>
@@ -515,13 +532,17 @@ export default function PublicRenderer({
                             {/* MULTIPLE CHOICE */}
                             {questions[step].type === "MULTIPLE_CHOICE" && (questions[step].options?.length ?? 0) > 0 && (
                                 <div className="grid gap-3">
-                                    {questions[step].options!.map((opt) => {
-                                        const isSelected = (answers[questions[step].id] || []).includes(opt);
+                                    {questions[step].options!.map((optRaw: any) => {
+                                        const isObject = typeof optRaw === 'object' && optRaw !== null;
+                                        const label = isObject ? optRaw.label : optRaw;
+                                        const value = isObject ? optRaw.label : optRaw;
+
+                                        const isSelected = (answers[questions[step].id] || []).includes(value);
                                         return (
                                             <button
-                                                key={opt}
+                                                key={value}
                                                 type="button"
-                                                onClick={() => handleMultipleChoiceToggle(questions[step].id, opt)}
+                                                onClick={() => handleMultipleChoiceToggle(questions[step].id, value)}
                                                 className={cn(
                                                     "flex w-full items-center justify-between rounded-2xl border p-4 text-left text-sm font-semibold transition-all duration-200",
                                                     isSelected
@@ -529,7 +550,7 @@ export default function PublicRenderer({
                                                         : "border-border bg-card/20 text-foreground hover:bg-card/40 hover:border-zinc-400/40"
                                                 )}
                                             >
-                                                <span>{opt}</span>
+                                                <span>{label}</span>
                                                 <div className={cn("flex h-5 w-5 items-center justify-center rounded-md border transition-all", isSelected ? "border-zinc-50 bg-zinc-50 text-zinc-900 dark:border-zinc-900 dark:bg-zinc-900 dark:text-zinc-50" : "border-muted-foreground/40")}>
                                                     {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                                                 </div>
@@ -695,7 +716,7 @@ export default function PublicRenderer({
                         </div>
 
                         <div className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-sm border mb-4",
+                            "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold shadow-sm border mb-4 print:hidden",
                             report.score <= 35 && "border-rose-500/20 bg-rose-500/10 text-rose-600",
                             report.score > 35 && report.score <= 70 && "border-amber-500/20 bg-amber-500/10 text-amber-600",
                             report.score > 70 && "border-emerald-500/20 bg-emerald-500/10 text-emerald-600"
@@ -706,6 +727,24 @@ export default function PublicRenderer({
 
                         <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">{report.title}</h2>
                         <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">{report.description}</p>
+
+                        {/* Radar Chart (if dimensions exist) */}
+                        {report.dimensionScores && Object.keys(report.dimensionScores).length > 0 && (
+                            <div className="mt-8 w-full max-w-2xl">
+                                <h3 className="mb-4 text-center font-heading text-lg font-bold text-foreground">
+                                    Analiză pe Dimensiuni
+                                </h3>
+                                <div className="h-[400px] w-full bg-card/20 rounded-2xl border p-4">
+                                    <RadarChartComponent 
+                                        data={Object.entries(report.dimensionScores).map(([key, val]) => ({
+                                            subject: key,
+                                            A: val,
+                                            fullMark: 100
+                                        }))}
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         {/* Recommendations */}
                         <div className="mt-8 w-full border-t border-border/40 pt-8 text-left">
@@ -726,7 +765,7 @@ export default function PublicRenderer({
                         </div>
 
                         {/* CTA Cards */}
-                        <div className="mt-10 grid w-full gap-4 sm:grid-cols-2">
+                        <div className="mt-10 grid w-full gap-4 sm:grid-cols-2 print:hidden">
                             <div className="flex flex-col items-center rounded-2xl border bg-zinc-500/[0.02] border-zinc-500/20 p-6">
                                 <Calendar className="h-6 w-6 text-zinc-500 mb-3" />
                                 <h4 className="font-semibold text-foreground text-sm">Consultanță Gratuită</h4>
@@ -746,7 +785,11 @@ export default function PublicRenderer({
                             </div>
                         </div>
 
-                        <Button variant="link" onClick={handleReset} className="mt-8 text-xs text-muted-foreground hover:text-zinc-600 font-semibold">
+                        <div className="mt-6 w-full max-w-sm print:hidden">
+                            <PrintButton />
+                        </div>
+
+                        <Button variant="link" onClick={handleReset} className="mt-8 text-xs text-muted-foreground hover:text-zinc-600 font-semibold print:hidden">
                             Repornește Chestionarul (Testeză din nou)
                         </Button>
                     </div>

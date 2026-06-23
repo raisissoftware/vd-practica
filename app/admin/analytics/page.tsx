@@ -3,16 +3,16 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { AdminAnalyticsClient } from "@/components/admin/admin-analytics-client";
 
-export const metadata = {
-  title: "Analytics Admin – VreauDigitalizare",
-};
+export const metadata = { title: "Analytics Admin – VreauDigitalizare" };
+export const dynamic = "force-dynamic";
 
 export default async function AdminAnalyticsPage() {
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") redirect("/login");
 
-  const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const since365d = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+  const since30d  = new Date(Date.now() -  30 * 24 * 60 * 60 * 1000);
+  const since7d   = new Date(Date.now() -   7 * 24 * 60 * 60 * 1000);
 
   const [
     totalQuestionnaires,
@@ -22,7 +22,7 @@ export default async function AdminAnalyticsPage() {
     recentLeads30d,
     questionnairesWithLeads,
     leadsBySource,
-    leadsByDay30d,
+    leadsByDay365d,
   ] = await Promise.all([
     prisma.questionnaire.count(),
     prisma.questionnaire.count({ where: { status: "PUBLISHED" } }),
@@ -32,12 +32,9 @@ export default async function AdminAnalyticsPage() {
 
     prisma.questionnaire.findMany({
       orderBy: { leads: { _count: "desc" } },
-      take: 8,
+      take: 10,
       select: {
-        id: true,
-        title: true,
-        slug: true,
-        status: true,
+        id: true, title: true, slug: true, status: true,
         _count: { select: { leads: true, questions: true } },
       },
     }),
@@ -54,20 +51,20 @@ export default async function AdminAnalyticsPage() {
         DATE("createdAt")::text AS date,
         COUNT(*)::bigint AS count
       FROM leads
-      WHERE "createdAt" >= ${since30d}
+      WHERE "createdAt" >= ${since365d}
       GROUP BY DATE("createdAt")
       ORDER BY DATE("createdAt") ASC
     `,
   ]);
 
-  // Fill daily series (last 30 days)
+  // Fill daily series — last 365 days
   const dailyMap = new Map<string, number>();
-  for (const row of leadsByDay30d) {
+  for (const row of leadsByDay365d) {
     dailyMap.set(row.date, Number(row.count));
   }
 
   const dailySeries: { date: string; count: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
+  for (let i = 364; i >= 0; i--) {
     const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
     const key = d.toISOString().slice(0, 10);
     dailySeries.push({ date: key, count: dailyMap.get(key) ?? 0 });
@@ -75,20 +72,10 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <AdminAnalyticsClient
-      summary={{
-        totalQuestionnaires,
-        publishedQuestionnaires,
-        totalLeads,
-        recentLeads7d,
-        recentLeads30d,
-      }}
+      summary={{ totalQuestionnaires, publishedQuestionnaires, totalLeads, recentLeads7d, recentLeads30d }}
       questionnairesWithLeads={questionnairesWithLeads.map((q) => ({
-        id: q.id,
-        title: q.title,
-        slug: q.slug,
-        status: q.status,
-        leadCount: q._count.leads,
-        questionCount: q._count.questions,
+        id: q.id, title: q.title, slug: q.slug, status: q.status,
+        leadCount: q._count.leads, questionCount: q._count.questions,
       }))}
       leadsBySource={leadsBySource.map((s) => ({
         source: s.source ?? "direct",

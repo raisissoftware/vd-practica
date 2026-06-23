@@ -667,7 +667,8 @@ export function AdminAppointmentsClient({
                     ) : (
                       <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
                         {blockedDates.map((item, index) => {
-                          const dateObj = new Date(item.date);
+                          const dateOnly = typeof item.date === 'string' ? item.date.split('T')[0] : format(new Date(item.date), "yyyy-MM-dd");
+                          const dateObj = parseISO(dateOnly);
                           const dateStr = format(dateObj, "dd MMM yyyy", { locale: ro });
                           return (
                             <div

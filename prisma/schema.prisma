@@ -12,7 +12,14 @@ datasource db {
 
 enum UserRole {
   ADMIN
-  USER
+  EDITOR
+  VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
 }
 
 model Account {
@@ -59,7 +66,11 @@ model User {
   twoFactorEnabled Boolean @default(false)
   createdAt     DateTime  @default(now()) @map(name: "created_at")
   updatedAt     DateTime  @default(now()) @map(name: "updated_at")
-  role          UserRole  @default(USER)
+  role          UserRole  @default(VIEWER)
+  status        UserStatus @default(ACTIVE)
+
+  accessibleQuestionnaires Questionnaire[] @relation("QuestionnaireToUser")
+  ownedQuestionnaires     Questionnaire[] @relation("UserOwnedQuestionnaires")
 
   company       String?
   phone         String?
@@ -145,10 +156,17 @@ model Questionnaire {
   title            String
   description      String?
   status           QuestionnaireStatus @default(DRAFT)
+  isPinned         Boolean             @default(false)
   category         String?
   estimatedMinutes Int?
+  resultInterpretations Json?
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
+
+  ownerId          String?
+  owner            User?               @relation("UserOwnedQuestionnaires", fields: [ownerId], references: [id], onDelete: SetNull)
+  allowedRoles     String[]            @default([])
+  allowedUsers     User[]              @relation("QuestionnaireToUser")
 
   questions Question[]
   leads     Lead[]
@@ -215,7 +233,18 @@ model Lead {
   score           Int?
   level           String?
   aiReport        Json?
+  status          String   @default("Nou")
+  timeline        Json?
   createdAt       DateTime @default(now())
+
+  // Company and HR Assessment fields
+  companyName     String?
+  industry        String?
+  companySize     String?
+  ownershipType   String?
+  respondentRole  String?
+  hrAnswers       Json?
+  hrScoreReport   Json?
 
   questionnaire Questionnaire?  @relation(fields: [questionnaireId], references: [id], onDelete: SetNull)
   answers       ResponseAnswer[]
@@ -405,4 +434,15 @@ model Appointment {
   @@index([adminId, startTime, endTime])
   @@index([startTime, endTime, status])
   @@map("appointments")
+}
+
+// ─── Newsletter Models ───────────────────────────────────────────────────────
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("newsletter_subscribers")
 }

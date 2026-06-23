@@ -7,6 +7,10 @@ export const marketingConfig: MarketingConfig = {
       href: "/",
     },
     {
+      title: "Partners",
+      href: "/partners",
+    },
+    {
       title: "Services",
       href: "/services",
     },

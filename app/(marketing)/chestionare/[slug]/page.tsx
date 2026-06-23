@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import PublicRenderer from "@/components/questionnaire/PublicRenderer";
+import { HrEvaluareClient } from "@/components/hr-evaluare/HrEvaluareClient";
 import type { Metadata } from "next";
 
 export const revalidate = 0;
@@ -11,7 +12,17 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const q = await prisma.questionnaire.findUnique({ where: { slug } });
+  const dbSlug =
+    slug === "hr" ? "evaluare-maturitate-hr" :
+    slug === "workforce" ? "evaluare-planificare-hr" :
+    slug === "recrutare" ? "evaluare-recrutare-hr" :
+    slug === "performanta" ? "evaluare-performanta-hr" :
+    slug === "dezvoltare" ? "evaluare-dezvoltare-hr" :
+    slug === "experienta" ? "evaluare-experienta-hr" :
+    slug === "digitalizare" ? "evaluare-digitalizare-hr" :
+    slug === "compliance" ? "evaluare-compliance-hr" :
+    slug;
+  const q = await prisma.questionnaire.findUnique({ where: { slug: dbSlug } });
   if (!q) return { title: "Chestionar | VreauDigitalizare" };
   return {
     title: `${q.title} | VreauDigitalizare`,
@@ -69,6 +80,111 @@ async function getQuestionnaire(slug: string) {
 
 export default async function ChestionarSlugPage({ params }: Props) {
   const { slug } = await params;
+
+  if (slug === "hr" || slug === "evaluare-maturitate-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="governance" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "workforce" || slug === "evaluare-planificare-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="workforce" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "recrutare" || slug === "evaluare-recrutare-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="recruitment" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "performanta" || slug === "evaluare-performanta-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="performance" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "dezvoltare" || slug === "evaluare-dezvoltare-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="learning" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "experienta" || slug === "evaluare-experienta-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="experience" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "digitalizare" || slug === "evaluare-digitalizare-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="digitalization" />
+        </div>
+      </>
+    );
+  }
+
+  if (slug === "compliance" || slug === "evaluare-compliance-hr") {
+    return (
+      <>
+        <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-sky-500/30 to-transparent" />
+        <div className="relative min-h-[80vh] flex items-center justify-center py-12 overflow-hidden">
+          <div className="absolute -left-40 top-1/4 h-[400px] w-[400px] rounded-full bg-sky-500/5 blur-[120px] -z-10" />
+          <div className="absolute -right-40 bottom-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/5 blur-[120px] -z-10" />
+          <HrEvaluareClient type="compliance" />
+        </div>
+      </>
+    );
+  }
+
   const data = await getQuestionnaire(slug);
 
   if (!data) notFound();

@@ -17,7 +17,6 @@ export const sidebarLinks: SidebarNavItem[] = [
         href: "/dashboard/billing",
         icon: "billing",
         title: "Billing",
-        authorizeOnly: UserRole.USER,
       },
       { href: "/dashboard/charts", icon: "lineChart", title: "Charts" },
       {
@@ -31,7 +30,6 @@ export const sidebarLinks: SidebarNavItem[] = [
         href: "#/dashboard/posts",
         icon: "post",
         title: "User Posts",
-        authorizeOnly: UserRole.USER,
         disabled: true,
       },
     ],
@@ -46,7 +44,6 @@ export const sidebarLinks: SidebarNavItem[] = [
         href: "#",
         icon: "messages",
         title: "Support",
-        authorizeOnly: UserRole.USER,
         disabled: true,
       },
     ],

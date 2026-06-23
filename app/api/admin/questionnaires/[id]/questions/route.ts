@@ -2,14 +2,41 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
+async function hasQuestionnaireAccess(questionnaireId: string, userId: string, role: string) {
+  if (role === "ADMIN") return true;
+
+  const questionnaire = await prisma.questionnaire.findUnique({
+    where: { id: questionnaireId },
+    select: {
+      ownerId: true,
+      allowedRoles: true,
+      allowedUsers: { select: { id: true } }
+    }
+  });
+
+  if (!questionnaire) return false;
+
+  const isOwner = questionnaire.ownerId === userId;
+  const isAllowedRole = questionnaire.allowedRoles.includes(role);
+  const isAllowedUser = questionnaire.allowedUsers.some(u => u.id === userId);
+
+  return isOwner || isAllowedRole || isAllowedUser;
+}
+
 // GET /api/admin/questionnaires/[id]/questions
 export async function GET(
   _req: Request,
   { params }: { params: { id: string } },
 ) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN")
+  if (!user || (user.role !== "ADMIN" && user.role !== "EDITOR" && user.role !== "VIEWER")) {
     return new Response("Unauthorized", { status: 401 });
+  }
+
+  const allowed = await hasQuestionnaireAccess(params.id, user.id!, user.role);
+  if (!allowed) {
+    return new Response("Unauthorized", { status: 401 });
+  }
 
   const questions = await prisma.question.findMany({
     where: { questionnaireId: params.id },
@@ -33,8 +60,13 @@ export async function POST(
   { params }: { params: { id: string } },
 ) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN")
+  if (!user || (user.role !== "ADMIN" && user.role !== "EDITOR"))
     return new Response("Unauthorized", { status: 401 });
+
+  const allowed = await hasQuestionnaireAccess(params.id, user.id!, user.role);
+  if (!allowed) {
+    return new Response("Unauthorized", { status: 401 });
+  }
 
   const body = await req.json();
   const incoming: any[] = body.questions ?? [];

@@ -6,14 +6,26 @@ const expectedQuestions = [
     {
         type: "SINGLE_CHOICE",
         text: "Cât timp alocă echipa ta zilnic pentru task-uri manuale și introducere de date?",
-        options: ["Mai puțin de 1 oră", "Între 1 și 3 ore", "Mai mult de 3 ore", "Nu știu exact"],
+        options: [
+            { label: "Mai puțin de 1 oră", value: 5 },
+            { label: "Între 1 și 3 ore", value: 3 },
+            { label: "Mai mult de 3 ore", value: 1 },
+            { label: "Nu știu exact", value: 2 }
+        ],
         required: true,
         order: 1,
     },
     {
         type: "SINGLE_CHOICE",
         text: "Care este principalul domeniu de activitate al companiei tale?",
-        options: ["Servicii", "Comerț / Retail", "Producție", "Construcții", "Horeca", "Altul"],
+        options: [
+            { label: "Servicii", value: 3 },
+            { label: "Comerț / Retail", value: 3 },
+            { label: "Producție", value: 2 },
+            { label: "Construcții", value: 1 },
+            { label: "Horeca", value: 1 },
+            { label: "Altul", value: 2 }
+        ],
         required: true,
         order: 2,
     },
@@ -27,7 +39,13 @@ const expectedQuestions = [
     {
         type: "MULTIPLE_CHOICE",
         text: "Ce instrumente folosiți în prezent pentru managementul clienților (CRM) și vânzări? (Alegeți toate opțiunile aplicabile)",
-        options: ["Excel / Spreadsheet", "CRM dedicat (ex: HubSpot, Salesforce, Pipedrive)", "Agendă fizică / Notițe pe hârtie", "Email / WhatsApp", "Niciunul / Nu avem un flux organizat"],
+        options: [
+            { label: "Excel / Spreadsheet", value: 1 },
+            { label: "CRM dedicat (ex: HubSpot, Salesforce, Pipedrive)", value: 5 },
+            { label: "Agendă fizică / Notițe pe hârtie", value: 0 },
+            { label: "Email / WhatsApp", value: 2 },
+            { label: "Niciunul / Nu avem un flux organizat", value: 0 }
+        ],
         required: true,
         order: 4,
     },
@@ -35,10 +53,10 @@ const expectedQuestions = [
         type: "SINGLE_CHOICE",
         text: "Cum gestionați în prezent documentele, contractele și facturile companiei?",
         options: [
-            "Fizic (pe hârtie, în dosare și bibliorafturi)",
-            "Stocare în Cloud (Google Drive, Dropbox, OneDrive)",
-            "Server local partajat în rețea (Shared Folder / NAS)",
-            "Sistem dedicat de Document Management (DMS / ERP)",
+            { label: "Fizic (pe hârtie, în dosare și bibliorafturi)", value: 0 },
+            { label: "Stocare în Cloud (Google Drive, Dropbox, OneDrive)", value: 3 },
+            { label: "Server local partajat în rețea (Shared Folder / NAS)", value: 2 },
+            { label: "Sistem dedicat de Document Management (DMS / ERP)", value: 5 }
         ],
         required: true,
         order: 5,
@@ -53,7 +71,12 @@ const expectedQuestions = [
     {
         type: "SINGLE_CHOICE",
         text: "Care este bugetul estimativ pe care compania l-ar putea aloca pentru digitalizare în următoarele 6 luni?",
-        options: ["Sub 1.000 EUR", "1.000 - 5.000 EUR", "5.000 - 15.000 EUR", "Peste 15.000 EUR"],
+        options: [
+            { label: "Sub 1.000 EUR", value: 1 },
+            { label: "1.000 - 5.000 EUR", value: 3 },
+            { label: "5.000 - 15.000 EUR", value: 4 },
+            { label: "Peste 15.000 EUR", value: 5 }
+        ],
         required: true,
         order: 7,
     },
@@ -63,7 +86,6 @@ export async function GET() {
     try {
         const slug = "evaluare-maturitate-digitala";
 
-        // 1. Search for existing questionnaire
         let questionnaire = await prisma.questionnaire.findUnique({
             where: { slug },
             include: {
@@ -177,7 +199,7 @@ export async function GET() {
         // Standardize JSON options parsing for UI consumption
         const formattedQuestions = questionnaire.questions.map((q) => ({
             ...q,
-            options: q.options ? (q.options as any as string[]) : null,
+            options: q.options ? (q.options as any as any[]) : null,
         }));
 
         return NextResponse.json({
@@ -186,6 +208,7 @@ export async function GET() {
             title: questionnaire.title,
             description: questionnaire.description,
             status: questionnaire.status,
+            resultInterpretations: questionnaire.resultInterpretations,
             questions: formattedQuestions,
         });
     } catch (error) {
@@ -210,14 +233,19 @@ export async function POST(req: Request) {
             return new Response("Adresa de email nu este validă.", { status: 400 });
         }
 
-        // 2. Fetch questions to match and validate answers, and compute score
-        const questions = await prisma.question.findMany({
-            where: { questionnaireId },
+        // 2. Fetch questions and questionnaire details
+        const questionnaire = await prisma.questionnaire.findUnique({
+            where: { id: questionnaireId },
+            include: {
+                questions: true,
+            },
         });
 
-        if (questions.length === 0) {
-            return new Response("Chestionarul specificat nu are întrebări asociate.", { status: 404 });
+        if (!questionnaire || questionnaire.questions.length === 0) {
+            return new Response("Chestionarul specificat nu există sau nu are întrebări asociate.", { status: 404 });
         }
+        
+        const questions = questionnaire.questions;
 
         // 3. Save Lead + Responses inside a Prisma Transaction
         const lead = await prisma.$transaction(async (tx) => {
@@ -250,131 +278,118 @@ export async function POST(req: Request) {
             return newLead;
         });
 
-        // 4. Calculate Scoring & Generate Personalized Recommendations
-        let scoreProcesses = 0;
-        let scoreCRM = 0;
-        let scoreDocs = 0;
+        // 4. Calculate Dynamic Scoring
+        const dimensionRawScores: Record<string, number> = {};
+        const dimensionMaxScores: Record<string, number> = {};
+        let totalRawScore = 0;
+        let totalMaxScore = 0;
 
         const recommendations: string[] = [];
 
-        // Analyze answers to calculate maturity level
         questions.forEach((q) => {
             const answerVal = responses[q.id];
             if (answerVal === undefined || answerVal === null) return;
 
-            // Question order 1: Manual tasks daily allocation time
-            if (q.order === 1) {
-                const textAnswer = String(answerVal).toLowerCase();
-                if (textAnswer.includes("mai mult de 3 ore")) {
-                    recommendations.push(
-                        "Echipa ta pierde mai mult de 3 ore zilnic cu task-uri manuale. Automatizarea introducerii datelor și sincronizarea sistemelor ar putea reduce acest timp cu peste 80%."
-                    );
-                } else if (textAnswer.includes("între 1 și 3 ore")) {
-                    recommendations.push(
-                        "Alocarea a 1-3 ore zilnic pentru sarcini manuale reprezintă un cost ascuns semnificativ. Implementarea unor fluxuri automate simple de import/export poate economisi zile întregi de muncă în fiecare lună."
-                    );
+            const category = (q.validations as any)?.category || "General";
+            if (!dimensionRawScores[category]) {
+                dimensionRawScores[category] = 0;
+                dimensionMaxScores[category] = 0;
+            }
+
+            let questionScore = 0;
+            let questionMaxScore = 0;
+
+            if (q.type === "RATING") {
+                questionScore = Number(answerVal) || 0;
+                questionMaxScore = 5; // Default max for rating
+            } else if (q.type === "SINGLE_CHOICE" || q.type === "DROPDOWN") {
+                const options = q.options as any[];
+                if (options && Array.isArray(options)) {
+                    const selectedOpt = options.find((o) => typeof o === "object" && o !== null ? o.label === answerVal : o === answerVal);
+                    if (selectedOpt && typeof selectedOpt === "object" && typeof selectedOpt.value === "number") {
+                        questionScore = selectedOpt.value;
+                    }
+                    questionMaxScore = Math.max(...options.map(o => (typeof o === "object" && typeof o.value === "number") ? o.value : 0), 0);
+                }
+            } else if (q.type === "MULTIPLE_CHOICE") {
+                const options = q.options as any[];
+                const selectedVals = Array.isArray(answerVal) ? answerVal : [answerVal];
+                if (options && Array.isArray(options)) {
+                    options.forEach(o => {
+                        const isObj = typeof o === "object" && o !== null;
+                        const label = isObj ? o.label : o;
+                        if (selectedVals.includes(label)) {
+                            if (isObj && typeof o.value === "number") {
+                                questionScore += o.value;
+                            }
+                        }
+                    });
+                    questionMaxScore = options.reduce((sum, o) => sum + ((typeof o === "object" && typeof o.value === "number") ? o.value : 0), 0);
                 }
             }
 
-            // Question order 3: Digital Processes Rating
-            if (q.order === 3) {
-                const rating = Number(answerVal);
-                if (!isNaN(rating)) {
-                    // Translate 1-5 rating into 0-100%
-                    scoreProcesses = (rating - 1) * 25;
-                }
-
-                if (rating <= 2) {
-                    recommendations.push(
-                        "Automatizarea proceselor zilnice repetitive (cum ar fi trimiterea automată de confirmări prin email sau facturare automată) îți poate elibera până la 10 ore pe săptămână."
-                    );
-                }
-            }
-
-            // Question order 4: CRM tools (Multiple choice)
-            if (q.order === 4) {
-                const selected = Array.isArray(answerVal) ? answerVal : [answerVal];
-                const hasDedicatedCRM = selected.some((s) => String(s).toLowerCase().includes("crm dedicat"));
-                const hasExcel = selected.some((s) => String(s).toLowerCase().includes("excel"));
-                const hasWhatsapp = selected.some((s) => String(s).toLowerCase().includes("email / whatsapp"));
-                const hasNoneOrAgenda = selected.some(
-                    (s) =>
-                        String(s).toLowerCase().includes("niciunul") || String(s).toLowerCase().includes("agendă")
-                );
-
-                if (hasDedicatedCRM) {
-                    scoreCRM = 100;
-                } else if (hasExcel || hasWhatsapp) {
-                    scoreCRM = 40;
-                    recommendations.push(
-                        "Centralizează-ți lead-urile într-un CRM modern (precum HubSpot sau Pipedrive). Folosirea foilor de calcul Excel sau a mesajelor WhatsApp crește riscul de a pierde clienți din cauza lipsei de urmărire structurată."
-                    );
-                } else if (hasNoneOrAgenda) {
-                    scoreCRM = 0;
-                    recommendations.push(
-                        "Implementarea imediată a unui flux digital elementar de colectare a clienților potențiali este cel mai important pas pentru a-ți crește conversiile și a nu mai pierde contacte valoroase."
-                    );
-                } else {
-                    scoreCRM = 30;
-                }
-            }
-
-            // Question order 5: Document management (Single choice)
-            if (q.order === 5) {
-                const textAnswer = String(answerVal).toLowerCase();
-                if (textAnswer.includes("sistem dedicat") || textAnswer.includes("dms") || textAnswer.includes("erp")) {
-                    scoreDocs = 100;
-                } else if (textAnswer.includes("cloud")) {
-                    scoreDocs = 70;
-                    recommendations.push(
-                        "Stocarea în Cloud este un pas excelent, dar pentru eficiență maximă, stabilește șabloane standardizate de denumire a fișierelor și organizează folderele pe departamente, reducând timpul pierdut cu căutarea."
-                    );
-                } else if (textAnswer.includes("server local")) {
-                    scoreDocs = 40;
-                    recommendations.push(
-                        "Mutarea pe o soluție Cloud securizată va îmbunătăți considerabil viteza de colaborare, permițând echipei tale să acceseze documentele de oriunde, inclusiv de pe mobil, fără restricțiile unui VPN sau server local."
-                    );
-                } else if (textAnswer.includes("fizic") || textAnswer.includes("hârtie")) {
-                    scoreDocs = 0;
-                    recommendations.push(
-                        "Digitizarea documentelor fizice importante (ex: contracte, facturi) și arhivarea lor în Cloud va elimina riscul de pierdere a documentelor și va reduce timpul de căutare a informațiilor cu până la 85%."
-                    );
-                }
-            }
+            dimensionRawScores[category] += questionScore;
+            dimensionMaxScores[category] += questionMaxScore;
+            totalRawScore += questionScore;
+            totalMaxScore += questionMaxScore;
         });
 
-        // Weighted score: 35% processes, 35% CRM, 30% documents
-        const totalScore = Math.round(scoreProcesses * 0.35 + scoreCRM * 0.35 + scoreDocs * 0.3);
-
-        // Classification
-        let level = "Digitalizare Incipientă";
-        let title = "Procese în principal manuale sau analogice";
-        let description =
-            "Compania ta se află în primele etape ale călătoriei digitale. Multe activități zilnice sunt încă dependente de hârtie sau procese manuale descentralizate, ceea ce poate duce la pierderi accidentale de date, erori umane și timp prețios irosit din partea echipei.";
-
-        if (totalScore > 35 && totalScore <= 70) {
-            level = "Digitalizare Medie";
-            title = "Procese parțial digitalizate și instrumente fragmentate";
-            description =
-                "Compania ta folosește cu succes instrumente digitale de bază (cum ar fi stocarea în Cloud și comunicarea prin email/WhatsApp), însă fluxurile nu sunt complet integrate sau automatizate. Există oportunități majore de automatizare pentru a elimina sarcinile administrative repetitive.";
-        } else if (totalScore > 70) {
-            level = "Lider Digital";
-            title = "Fluxuri integrate și mentalitate orientată spre tehnologie";
-            description =
-                "Felicitări! Compania ta are o bază digitală solidă. Folosești softuri dedicate și ai o deschidere mare spre inovație. Următorul pas este optimizarea fină prin inteligență artificială, integrări avansate API și rafinarea continuă a rapoartelor automate pentru a maximiza scalabilitatea.";
+        // Normalize scores to 0-100%
+        const dimensionScores: Record<string, number> = {};
+        for (const cat in dimensionRawScores) {
+            const max = dimensionMaxScores[cat];
+            if (max > 0) {
+                dimensionScores[cat] = Math.round((dimensionRawScores[cat] / max) * 100);
+            } else {
+                dimensionScores[cat] = 0;
+            }
         }
 
-        // Default recommendation if empty
-        if (recommendations.length === 0) {
-            recommendations.push(
-                "Fă un audit complet al proceselor interne pentru a identifica cea mai mică acțiune manuală repetitivă ce poate fi automatizată astăzi."
+        const overallScore = totalMaxScore > 0 ? Math.round((totalRawScore / totalMaxScore) * 100) : 0;
+
+        // Classification based on overall score (normalized 0-100)
+        let level = "Nivel Începător";
+        let title = "Analiză finalizată";
+        let description = "Rezultatele tale au fost înregistrate. Compania ta este la începutul procesului de digitalizare, dar cu pași mici poți obține rezultate majore.";
+        
+        const customInterpretations = questionnaire.resultInterpretations as any[];
+
+        if (customInterpretations && Array.isArray(customInterpretations) && customInterpretations.length > 0) {
+            // Find matching interpretation
+            const match = customInterpretations.find(
+                (i) => overallScore >= (i.minScore || 0) && overallScore <= (i.maxScore || 100)
             );
+            
+            if (match) {
+                level = match.level || level;
+                title = match.title || title;
+                description = match.description || description;
+                if (match.recommendations && Array.isArray(match.recommendations)) {
+                    match.recommendations.forEach((r: string) => recommendations.push(r));
+                }
+            }
+        } else {
+            // Fallback generic logic
+            if (overallScore > 35 && overallScore <= 70) {
+                level = "Nivel Intermediar";
+                title = "Ești pe drumul cel bun";
+                description = "Ai implementat deja bune practici, dar mai sunt zone de optimizat pentru a atinge performanța maximă.";
+            } else if (overallScore > 70) {
+                level = "Nivel Avansat";
+                title = "Performanță excelentă";
+                description = "Felicitări! Procesele tale sunt foarte bine structurate. Următorul pas este scalarea și inovarea continuă.";
+            }
+
+            if (recommendations.length === 0) {
+                recommendations.push("Analizează detaliat fiecare secțiune din raport pentru a identifica punctele critice ce necesită atenție imediată.");
+            }
         }
 
         return NextResponse.json({
             success: true,
             leadId: lead.id,
-            score: totalScore,
+            score: overallScore,
+            dimensionScores, // Return the dynamic scores!
             level,
             title,
             description,

@@ -32,7 +32,7 @@ export function SiteFooter() {
           {/* ── Brand ── */}
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2 group">
-              <Logo showText={false} className="size-8 text-indigo-500 group-hover:text-indigo-400 transition-colors" />
+              <Logo className="size-8 text-indigo-500 group-hover:text-indigo-400 transition-colors" />
               <span className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">
                 vreaudigitalizare.eu
               </span>

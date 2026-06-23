@@ -7,11 +7,24 @@ export const metadata = {
   title: "Chestionare Admin – VreauDigitalizare",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminQuestionnairesPage() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") redirect("/login");
+  if (!user || (user.role !== "ADMIN" && user.role !== "EDITOR" && user.role !== "VIEWER")) {
+    redirect("/login");
+  }
+
+  const questionnaireFilter = user.role === "ADMIN" ? {} : {
+    OR: [
+      { ownerId: user.id },
+      { allowedRoles: { has: user.role } },
+      { allowedUsers: { some: { id: user.id } } },
+    ],
+  };
 
   const questionnaires = await prisma.questionnaire.findMany({
+    where: questionnaireFilter,
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -21,8 +34,14 @@ export default async function AdminQuestionnairesPage() {
       status: true,
       category: true,
       estimatedMinutes: true,
+      resultInterpretations: true,
       createdAt: true,
       updatedAt: true,
+      ownerId: true,
+      allowedRoles: true,
+      allowedUsers: {
+        select: { id: true, name: true, email: true }
+      },
       _count: { select: { leads: true, questions: true } },
     },
   });
@@ -36,11 +55,25 @@ export default async function AdminQuestionnairesPage() {
     status: q.status,
     category: q.category,
     estimatedMinutes: q.estimatedMinutes,
+    resultInterpretations: q.resultInterpretations,
     createdAt: q.createdAt,
     updatedAt: q.updatedAt,
     _count: { leads: q._count.leads },
     _questionCount: q._count.questions,
+    ownerId: q.ownerId,
+    allowedRoles: q.allowedRoles,
+    allowedUsers: q.allowedUsers,
   }));
 
-  return <AdminQuestionnairesClient initialData={data} />;
+  return (
+    <AdminQuestionnairesClient
+      initialData={data}
+      currentUser={{
+        id: user.id!,
+        role: user.role,
+        name: user.name,
+        email: user.email,
+      }}
+    />
+  );
 }

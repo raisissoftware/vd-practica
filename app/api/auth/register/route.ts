@@ -14,22 +14,34 @@ export async function POST(req: Request) {
       where: { email: email.toLowerCase() },
     });
 
+    const hashedPassword = hashPassword(password);
+
     if (existingUser) {
+      if (existingUser.status === "PENDING") {
+        const updatedUser = await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            password: hashedPassword,
+            status: "ACTIVE",
+            name: existingUser.name || email.split("@")[0],
+          },
+        });
+        return NextResponse.json({ id: updatedUser.id, email: updatedUser.email, role: updatedUser.role });
+      }
       return new Response("User already exists", { status: 400 });
     }
 
-    const hashedPassword = hashPassword(password);
-
     // Check if this is the first user in the system to grant ADMIN role automatically
     const isFirstUser = (await prisma.user.count()) === 0;
-    const role = isFirstUser || email.toLowerCase().includes("admin") ? "ADMIN" : "USER";
+    const role = isFirstUser ? "ADMIN" : "VIEWER";
 
     const user = await prisma.user.create({
       data: {
         email: email.toLowerCase(),
         password: hashedPassword,
-        role: role,
+        role: role as any,
         name: email.split("@")[0], // default name
+        status: "ACTIVE",
       },
     });
 

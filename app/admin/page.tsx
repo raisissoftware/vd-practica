@@ -9,10 +9,41 @@ export const metadata = {
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") redirect("/login");
+  if (!user || (user.role !== "ADMIN" && user.role !== "EDITOR" && user.role !== "VIEWER")) {
+    redirect("/login");
+  }
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+  const questionnaireFilter = user.role === "ADMIN" ? {} : {
+    OR: [
+      { ownerId: user.id },
+      { allowedRoles: { has: user.role } },
+      { allowedUsers: { some: { id: user.id } } },
+    ],
+  };
+
+  const leadFilter = user.role === "ADMIN" ? {} : {
+    questionnaire: {
+      OR: [
+        { ownerId: user.id },
+        { allowedRoles: { has: user.role } },
+        { allowedUsers: { some: { id: user.id } } },
+      ],
+    },
+  };
+
+  const accessibleQIds = user.role === "ADMIN" ? [] : (await prisma.questionnaire.findMany({
+    where: {
+      OR: [
+        { ownerId: user.id },
+        { allowedRoles: { has: user.role } },
+        { allowedUsers: { some: { id: user.id } } },
+      ],
+    },
+    select: { id: true }
+  })).map(q => q.id);
 
   const [
     totalQuestionnaires,
@@ -24,16 +55,18 @@ export default async function AdminPage() {
     leadsBySource,
     leadsByDay,
   ] = await Promise.all([
-    prisma.questionnaire.count(),
-    prisma.questionnaire.count({ where: { status: "PUBLISHED" } }),
-    prisma.lead.count(),
-    prisma.lead.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+    prisma.questionnaire.count({ where: questionnaireFilter }),
+    prisma.questionnaire.count({ where: { status: "PUBLISHED", ...questionnaireFilter } }),
+    prisma.lead.count({ where: leadFilter }),
+    prisma.lead.count({ where: { createdAt: { gte: thirtyDaysAgo }, ...leadFilter } }),
     prisma.questionnaire.findMany({
+      where: questionnaireFilter,
       orderBy: { createdAt: "desc" },
       take: 6,
       select: { id: true, title: true, createdAt: true, status: true },
     }),
     prisma.questionnaire.findMany({
+      where: questionnaireFilter,
       orderBy: { leads: { _count: "desc" } },
       take: 4,
       select: {
@@ -49,18 +82,31 @@ export default async function AdminPage() {
       _count: { source: true, _all: true },
       orderBy: { _count: { source: "desc" } },
       take: 5,
-      where: { createdAt: { gte: thirtyDaysAgo } },
+      where: { createdAt: { gte: thirtyDaysAgo }, ...leadFilter },
     }),
     // Leads per day (last 30 days) for area chart
-    prisma.$queryRaw<{ date: string; count: bigint }[]>`
-      SELECT
-        DATE("createdAt")::text AS date,
-        COUNT(*)::bigint AS count
-      FROM leads
-      WHERE "createdAt" >= ${thirtyDaysAgo}
-      GROUP BY DATE("createdAt")
-      ORDER BY DATE("createdAt") ASC
-    `,
+    user.role === "ADMIN"
+      ? prisma.$queryRaw<{ date: string; count: bigint }[]>`
+          SELECT
+            DATE("createdAt")::text AS date,
+            COUNT(*)::bigint AS count
+          FROM leads
+          WHERE "createdAt" >= ${thirtyDaysAgo}
+          GROUP BY DATE("createdAt")
+          ORDER BY DATE("createdAt") ASC
+        `
+      : accessibleQIds.length > 0
+        ? prisma.$queryRaw<{ date: string; count: bigint }[]>`
+            SELECT
+              DATE("createdAt")::text AS date,
+              COUNT(*)::bigint AS count
+            FROM leads
+            WHERE "createdAt" >= ${thirtyDaysAgo}
+              AND "questionnaireId" = ANY(${accessibleQIds})
+            GROUP BY DATE("createdAt")
+            ORDER BY DATE("createdAt") ASC
+          `
+        : Promise.resolve([] as { date: string; count: bigint }[]),
   ]);
 
   // Build daily series

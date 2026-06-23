@@ -118,7 +118,7 @@ export async function PUT(req: NextRequest) {
           await tx.blockedDate.createMany({
             data: blockedDates.map((d: any) => ({
               userId: user.id!,
-              date: startOfDay(parseISO(d.date)),
+              date: new Date(String(d.date).split('T')[0] + "T00:00:00.000Z"),
               reason: d.reason || null
             }))
           });

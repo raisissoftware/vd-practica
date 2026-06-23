@@ -8,9 +8,34 @@ export async function PATCH(
   { params }: { params: { id: string } },
 ) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return new Response("Unauthorized", { status: 401 });
+  if (!user) return new Response("Unauthorized", { status: 401 });
+
+  // Load existing questionnaire to check access
+  const source = await prisma.questionnaire.findUnique({
+    where: { id: params.id },
+    select: {
+      ownerId: true,
+      allowedRoles: true,
+      allowedUsers: { select: { id: true } }
+    }
+  });
+
+  if (!source) return new Response("Questionnaire not found", { status: 404 });
+
+  const isOwner = source.ownerId === user.id;
+  const isAllowedRole = source.allowedRoles.includes(user.role);
+  const isAllowedUser = source.allowedUsers.some(u => u.id === user.id);
+
+  if (user.role !== "ADMIN" && !(user.role === "EDITOR" && (isOwner || isAllowedRole || isAllowedUser))) {
+    return new Response("Unauthorized", { status: 401 });
+  }
 
   const body = await req.json();
+
+  // Enforce access control edits: only ADMIN can transfer ownership or update access permissions
+  if (user.role !== "ADMIN" && (body.allowedRoles !== undefined || body.allowedUserIds !== undefined || body.ownerId !== undefined)) {
+    return new Response("Forbidden: only administrators can manage access permissions", { status: 403 });
+  }
 
   // Check slug uniqueness if changing
   if (body.slug) {
@@ -29,6 +54,15 @@ export async function PATCH(
       ...(body.slug !== undefined && { slug: body.slug }),
       ...(body.category !== undefined && { category: body.category }),
       ...(body.estimatedMinutes !== undefined && { estimatedMinutes: body.estimatedMinutes }),
+      ...(body.isPinned !== undefined && { isPinned: body.isPinned }),
+      ...(body.resultInterpretations !== undefined && { resultInterpretations: body.resultInterpretations }),
+      ...(body.allowedRoles !== undefined && { allowedRoles: body.allowedRoles }),
+      ...(body.ownerId !== undefined && { ownerId: body.ownerId }),
+      ...(body.allowedUserIds !== undefined && {
+        allowedUsers: {
+          set: body.allowedUserIds.map((userId: string) => ({ id: userId })),
+        },
+      }),
     },
     select: {
       id: true,
@@ -36,10 +70,17 @@ export async function PATCH(
       title: true,
       description: true,
       status: true,
+      isPinned: true,
       category: true,
       estimatedMinutes: true,
+      resultInterpretations: true,
       createdAt: true,
       updatedAt: true,
+      ownerId: true,
+      allowedRoles: true,
+      allowedUsers: {
+        select: { id: true, name: true, email: true }
+      }
     },
   });
 

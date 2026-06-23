@@ -44,50 +44,80 @@ async function getOrSeedQuestionnaire() {
             const questionsToCreate = [
                 {
                     type: "SINGLE_CHOICE",
-                    text: "Care este principalul domeniu de activitate al companiei tale?",
-                    options: ["Servicii", "Comerț / Retail", "Producție", "Construcții", "Horeca", "Altul"],
+                    text: "Cât timp alocă echipa ta zilnic pentru task-uri manuale și introducere de date?",
+                    options: [
+                        { label: "Mai puțin de 1 oră", value: 5 },
+                        { label: "Între 1 și 3 ore", value: 3 },
+                        { label: "Mai mult de 3 ore", value: 1 },
+                        { label: "Nu știu exact", value: 2 }
+                    ],
                     required: true,
                     order: 1,
+                },
+                {
+                    type: "SINGLE_CHOICE",
+                    text: "Care este principalul domeniu de activitate al companiei tale?",
+                    options: [
+                        { label: "Servicii", value: 3 },
+                        { label: "Comerț / Retail", value: 3 },
+                        { label: "Producție", value: 2 },
+                        { label: "Construcții", value: 1 },
+                        { label: "Horeca", value: 1 },
+                        { label: "Altul", value: 2 }
+                    ],
+                    required: true,
+                    order: 2,
                 },
                 {
                     type: "RATING",
                     text: "Pe o scară de la 1 la 5, cât de digitalizate sunt procesele interne ale companiei în prezent? (1 = complet manual/hârtie, 5 = complet automatizat)",
                     options: null,
                     required: true,
-                    order: 2,
+                    order: 3,
                 },
                 {
                     type: "MULTIPLE_CHOICE",
                     text: "Ce instrumente folosiți în prezent pentru managementul clienților (CRM) și vânzări? (Alegeți toate opțiunile aplicabile)",
-                    options: ["Excel / Spreadsheet", "CRM dedicat (ex: HubSpot, Salesforce, Pipedrive)", "Agendă fizică / Notițe pe hârtie", "Email / WhatsApp", "Niciunul / Nu avem un flux organizat"],
+                    options: [
+                        { label: "Excel / Spreadsheet", value: 1 },
+                        { label: "CRM dedicat (ex: HubSpot, Salesforce, Pipedrive)", value: 5 },
+                        { label: "Agendă fizică / Notițe pe hârtie", value: 0 },
+                        { label: "Email / WhatsApp", value: 2 },
+                        { label: "Niciunul / Nu avem un flux organizat", value: 0 }
+                    ],
                     required: true,
-                    order: 3,
+                    order: 4,
                 },
                 {
                     type: "SINGLE_CHOICE",
                     text: "Cum gestionați în prezent documentele, contractele și facturile companiei?",
                     options: [
-                        "Fizic (pe hârtie, în dosare și bibliorafturi)",
-                        "Stocare în Cloud (Google Drive, Dropbox, OneDrive)",
-                        "Server local partajat în rețea (Shared Folder / NAS)",
-                        "Sistem dedicat de Document Management (DMS / ERP)",
+                        { label: "Fizic (pe hârtie, în dosare și bibliorafturi)", value: 0 },
+                        { label: "Stocare în Cloud (Google Drive, Dropbox, OneDrive)", value: 3 },
+                        { label: "Server local partajat în rețea (Shared Folder / NAS)", value: 2 },
+                        { label: "Sistem dedicat de Document Management (DMS / ERP)", value: 5 }
                     ],
                     required: true,
-                    order: 4,
+                    order: 5,
                 },
                 {
                     type: "TEXT",
                     text: "Care este principalul blocaj sau provocare în implementarea noilor tehnologii în compania ta?",
                     options: null,
                     required: false,
-                    order: 5,
+                    order: 6,
                 },
                 {
                     type: "SINGLE_CHOICE",
                     text: "Care este bugetul estimativ pe care compania l-ar putea aloca pentru digitalizare în următoarele 6 luni?",
-                    options: ["Sub 1.000 EUR", "1.000 - 5.000 EUR", "5.000 - 15.000 EUR", "Peste 15.000 EUR"],
+                    options: [
+                        { label: "Sub 1.000 EUR", value: 1 },
+                        { label: "1.000 - 5.000 EUR", value: 3 },
+                        { label: "5.000 - 15.000 EUR", value: 4 },
+                        { label: "Peste 15.000 EUR", value: 5 }
+                    ],
                     required: true,
-                    order: 6,
+                    order: 7,
                 },
             ];
 
@@ -132,9 +162,9 @@ async function getOrSeedQuestionnaire() {
         description: questionnaire.description,
         questions: questionnaire.questions.map((q) => ({
             id: q.id,
-            type: q.type as "TEXT" | "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "RATING",
+            type: q.type as any,
             text: q.text,
-            options: q.options ? (q.options as any as string[]) : null,
+            options: q.options ? (q.options as any as any[]) : null,
             required: q.required,
             order: q.order,
             ruleGroups: q.ruleGroups.map((g) => ({

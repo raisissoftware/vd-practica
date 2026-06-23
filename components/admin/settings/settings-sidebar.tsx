@@ -12,6 +12,7 @@ import {
   Key 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSession } from "next-auth/react";
 
 const settingsNav = [
   {
@@ -48,6 +49,19 @@ const settingsNav = [
 
 export function SettingsSidebar() {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const role = session?.user?.role;
+
+  const filteredNav = settingsNav.filter((item) => {
+    if (
+      item.href === "/admin/settings/team" ||
+      item.href === "/admin/settings/database" ||
+      item.href === "/admin/settings/api"
+    ) {
+      return role === "ADMIN";
+    }
+    return true;
+  });
 
   return (
     <nav className="flex flex-col gap-1 w-full">
@@ -55,7 +69,7 @@ export function SettingsSidebar() {
         Settings
       </h2>
       <div className="flex flex-col gap-1">
-        {settingsNav.map((item) => {
+        {filteredNav.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
           

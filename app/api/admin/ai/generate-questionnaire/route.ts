@@ -11,7 +11,7 @@ const google = createGoogleGenerativeAI({
 export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user || user.role !== "ADMIN") {
+    if (!user || (user.role !== "ADMIN" && user.role !== "EDITOR")) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 

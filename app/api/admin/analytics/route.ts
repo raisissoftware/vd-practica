@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 // GET /api/admin/analytics?range=30d|7d
 export async function GET(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN")
+  if (!user || (user.role !== "ADMIN" && user.role !== "EDITOR" && user.role !== "VIEWER"))
     return new Response("Unauthorized", { status: 401 });
 
   const { searchParams } = new URL(req.url);
@@ -13,6 +13,35 @@ export async function GET(req: Request) {
 
   const days = range === "7d" ? 7 : 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+  const questionnaireFilter = user.role === "ADMIN" ? {} : {
+    OR: [
+      { ownerId: user.id },
+      { allowedRoles: { has: user.role } },
+      { allowedUsers: { some: { id: user.id } } },
+    ],
+  };
+
+  const leadFilter = user.role === "ADMIN" ? {} : {
+    questionnaire: {
+      OR: [
+        { ownerId: user.id },
+        { allowedRoles: { has: user.role } },
+        { allowedUsers: { some: { id: user.id } } },
+      ],
+    },
+  };
+
+  const accessibleQIds = user.role === "ADMIN" ? [] : (await prisma.questionnaire.findMany({
+    where: {
+      OR: [
+        { ownerId: user.id },
+        { allowedRoles: { has: user.role } },
+        { allowedUsers: { some: { id: user.id } } },
+      ],
+    },
+    select: { id: true }
+  })).map(q => q.id);
 
   // Parallel queries for performance
   const [
@@ -24,13 +53,14 @@ export async function GET(req: Request) {
     leadsBySource,
     leadsByDay,
   ] = await Promise.all([
-    prisma.questionnaire.count(),
-    prisma.questionnaire.count({ where: { status: "PUBLISHED" } }),
-    prisma.lead.count(),
-    prisma.lead.count({ where: { createdAt: { gte: since } } }),
+    prisma.questionnaire.count({ where: questionnaireFilter }),
+    prisma.questionnaire.count({ where: { status: "PUBLISHED", ...questionnaireFilter } }),
+    prisma.lead.count({ where: leadFilter }),
+    prisma.lead.count({ where: { createdAt: { gte: since }, ...leadFilter } }),
 
     // Per questionnaire stats
     prisma.questionnaire.findMany({
+      where: questionnaireFilter,
       orderBy: { leads: { _count: "desc" } },
       take: 10,
       select: {
@@ -48,18 +78,32 @@ export async function GET(req: Request) {
       _count: { source: true, _all: true },
       orderBy: { _count: { source: "desc" } },
       take: 6,
+      where: leadFilter,
     }),
 
     // Leads per day (raw query for date grouping)
-    prisma.$queryRaw<{ date: string; count: bigint }[]>`
-      SELECT
-        DATE("createdAt")::text AS date,
-        COUNT(*)::bigint AS count
-      FROM leads
-      WHERE "createdAt" >= ${since}
-      GROUP BY DATE("createdAt")
-      ORDER BY DATE("createdAt") ASC
-    `,
+    user.role === "ADMIN"
+      ? prisma.$queryRaw<{ date: string; count: bigint }[]>`
+          SELECT
+            DATE("createdAt")::text AS date,
+            COUNT(*)::bigint AS count
+          FROM leads
+          WHERE "createdAt" >= ${since}
+          GROUP BY DATE("createdAt")
+          ORDER BY DATE("createdAt") ASC
+        `
+      : accessibleQIds.length > 0
+        ? prisma.$queryRaw<{ date: string; count: bigint }[]>`
+            SELECT
+              DATE("createdAt")::text AS date,
+              COUNT(*)::bigint AS count
+            FROM leads
+            WHERE "createdAt" >= ${since}
+              AND "questionnaireId" = ANY(${accessibleQIds})
+            GROUP BY DATE("createdAt")
+            ORDER BY DATE("createdAt") ASC
+          `
+        : Promise.resolve([] as { date: string; count: bigint }[]),
   ]);
 
   // Build daily series (fill in missing days with 0)

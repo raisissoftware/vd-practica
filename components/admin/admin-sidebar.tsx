@@ -30,7 +30,7 @@ const NAV_ITEMS = [
 ];
 
 interface AdminSidebarProps {
-  user: { name?: string | null; email?: string | null; image?: string | null };
+  user: { name?: string | null; email?: string | null; image?: string | null; role?: string };
 }
 
 export function AdminSidebar({ user }: AdminSidebarProps) {
@@ -38,6 +38,17 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
+
+  const filteredNavItems = NAV_ITEMS.filter((item) => {
+    if (user.role === "VIEWER") {
+      return (
+        item.href === "/admin" ||
+        item.href === "/admin/questionnaires" ||
+        item.href === "/admin/leads"
+      );
+    }
+    return true;
+  });
 
   return (
     <aside className="flex h-full w-[220px] flex-shrink-0 flex-col border-r border-[#EEF0F4] bg-white">
@@ -58,7 +69,7 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
 
       {/* Nav */}
       <nav className="flex flex-1 flex-col gap-0.5 px-2.5 py-3">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
+        {filteredNavItems.map(({ href, label, icon: Icon, exact }) => {
           const active = isActive(href, exact);
           return (
             <Link
