@@ -23,6 +23,8 @@ export default async function AdminAnalyticsPage() {
     questionnairesWithLeads,
     leadsBySource,
     leadsByDay365d,
+    totalVisits,
+    startedEvents,
   ] = await Promise.all([
     prisma.questionnaire.count(),
     prisma.questionnaire.count({ where: { status: "PUBLISHED" } }),
@@ -55,6 +57,11 @@ export default async function AdminAnalyticsPage() {
       GROUP BY DATE("createdAt")
       ORDER BY DATE("createdAt") ASC
     `,
+    prisma.questionnaireAnalyticsEvent.count({ where: { eventType: "VISIT" } }),
+    prisma.questionnaireAnalyticsEvent.groupBy({
+      by: ["sessionId"],
+      where: { eventType: "QUESTION_SHOWN" },
+    }).then((res) => res.length),
   ]);
 
   // Fill daily series — last 365 days
@@ -72,7 +79,15 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <AdminAnalyticsClient
-      summary={{ totalQuestionnaires, publishedQuestionnaires, totalLeads, recentLeads7d, recentLeads30d }}
+      summary={{
+        totalQuestionnaires,
+        publishedQuestionnaires,
+        totalLeads,
+        recentLeads7d,
+        recentLeads30d,
+        totalVisits: Math.max(totalVisits, totalLeads),
+        startedEvents: Math.max(startedEvents, totalLeads),
+      }}
       questionnairesWithLeads={questionnairesWithLeads.map((q) => ({
         id: q.id, title: q.title, slug: q.slug, status: q.status,
         leadCount: q._count.leads, questionCount: q._count.questions,

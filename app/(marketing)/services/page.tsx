@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { ServicesHero } from "@/components/sections/services/services-hero";
 import { EnterpriseServicesGrid } from "@/components/sections/services/enterprise-services-grid";
+import { RoiCalculator } from "@/components/sections/services/roi-calculator";
 import { AeoFaqSection } from "@/components/sections/services/aeo-faq-section";
 import { MajorCta } from "@/components/sections/services/major-cta";
 import { FloatingActionBtn } from "@/components/sections/services/floating-action-btn";
@@ -81,6 +82,7 @@ export default function ServicesPage() {
       <main className="flex min-h-screen flex-col w-full">
         <ServicesHero />
         <EnterpriseServicesGrid />
+        <RoiCalculator />
         <AeoFaqSection />
         <MajorCta />
         <FloatingActionBtn />
@@ -88,4 +90,3 @@ export default function ServicesPage() {
     </>
   );
 }
-

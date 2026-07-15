@@ -1,9 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Search } from "lucide-react";
+import React, { useState } from "react";
+import { Mail, ArrowRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import Image from "next/image";
+import Link from "next/link";
+import { format } from "date-fns";
+import { ro } from "date-fns/locale";
 
 interface Category {
   id: string;
@@ -12,32 +17,30 @@ interface Category {
   articleCount: number;
 }
 
-export function BlogSidebar({ categories }: { categories: Category[] }) {
+interface PopularPost {
+  slug: string;
+  title: string;
+  coverImage: string;
+  publishedAt: string;
+}
+
+interface BlogSidebarProps {
+  categories: Category[];
+  totalPublishedCount: number;
+  popularPosts: PopularPost[];
+}
+
+export function BlogSidebar({ categories, totalPublishedCount, popularPosts }: BlogSidebarProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const activeCategory = searchParams.get("category");
 
-  // Debounced Search
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      const params = new URLSearchParams(searchParams);
-      if (searchTerm) {
-        params.set("search", searchTerm);
-        params.delete("page"); // reset to page 1 on new search
-      } else {
-        params.delete("search");
-      }
-      router.push(`/blog?${params.toString()}`, { scroll: false });
-    }, 500);
-
-    return () => clearTimeout(handler);
-  }, [searchTerm, router, searchParams]);
-
-  const handleCategoryClick = (slug: string) => {
+  const handleCategoryClick = (slug: string | null) => {
     const params = new URLSearchParams(searchParams);
-    if (activeCategory === slug) {
+    if (!slug) {
       params.delete("category");
     } else {
       params.set("category", slug);
@@ -46,73 +49,168 @@ export function BlogSidebar({ categories }: { categories: Category[] }) {
     router.push(`/blog?${params.toString()}`, { scroll: true });
   };
 
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      toast.error("Te rugăm să introduci o adresă de email validă.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await response.json();
+      if (response.ok) {
+        toast.success("Te-ai abonat cu succes la noutăți!");
+        setEmail("");
+      } else {
+        toast.error(data.message || "A apărut o eroare la abonare.");
+      }
+    } catch (error) {
+      console.error("[NEWSLETTER_SUBSCRIBE]", error);
+      toast.error("Eroare de conexiune. Te rugăm să încerci din nou.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <aside className="sticky top-24 space-y-10">
+    <aside className="sticky top-24 space-y-8">
       
-      {/* Search Widget */}
-      <div className="rounded-3xl border border-border/50 bg-card/40 p-6 shadow-sm backdrop-blur-md">
-        <h3 className="mb-4 font-heading text-lg font-bold text-foreground">Caută articole</h3>
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Automatizare, AI, PNRR..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border border-border/50 bg-background py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors"
-          />
+      {/* ── Widget 1: Newsletter ── */}
+      <div className="rounded-3xl border border-border/40 bg-white dark:bg-card/40 p-6 md:p-8 shadow-sm backdrop-blur-md">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+            <Mail className="h-5 w-5" />
+          </div>
+          <h3 className="font-heading text-lg font-bold text-foreground">Abonează-te la noutăți</h3>
         </div>
-      </div>
-
-      {/* Categories Widget */}
-      {categories.length > 0 && (
-        <div className="rounded-3xl border border-border/50 bg-card/40 p-6 shadow-sm backdrop-blur-md">
-          <h3 className="mb-4 font-heading text-lg font-bold text-foreground">Categorii</h3>
-          <ul className="flex flex-col gap-2">
-            {categories.map((cat) => (
-              <li key={cat.id}>
-                <button
-                  onClick={() => handleCategoryClick(cat.slug)}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-xl px-4 py-2.5 text-sm transition-colors",
-                    activeCategory === cat.slug
-                      ? "bg-blue-600 font-medium text-white"
-                      : "bg-background font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <span>{cat.name}</span>
-                  <span
-                    className={cn(
-                      "inline-flex h-5 items-center justify-center rounded-full px-2 text-xs font-bold",
-                      activeCategory === cat.slug
-                        ? "bg-white/20 text-white"
-                        : "bg-muted-foreground/10 text-muted-foreground"
-                    )}
-                  >
-                    {cat.articleCount}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Newsletter Placeholder (Optional) */}
-      <div className="rounded-3xl border border-border/50 bg-slate-900 p-6 shadow-sm text-center">
-        <h3 className="mb-2 font-heading text-lg font-bold text-white">Abonează-te</h3>
-        <p className="mb-4 text-xs text-slate-300 leading-relaxed">Primești săptămânal cele mai bune strategii de digitalizare.</p>
-        <div className="flex flex-col gap-2">
+        <p className="mb-6 text-sm text-muted-foreground leading-relaxed">
+          Primește cele mai noi articole și resurse direct în inbox.
+        </p>
+        <form onSubmit={handleSubscribe} className="space-y-3">
           <input
             type="email"
-            placeholder="Adresa de email"
-            className="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 px-3 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+            placeholder="Emailul tău"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="w-full rounded-2xl border border-border bg-slate-50 dark:bg-background px-4 py-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none transition-colors"
           />
-          <button className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-500">
-            Mă abonez
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 text-sm transition-all shadow-sm active:scale-98 disabled:opacity-50"
+          >
+            {submitting ? "Se abonează..." : "Abonează-te"}
           </button>
-        </div>
+        </form>
       </div>
+
+      {/* ── Widget 2: Categories ── */}
+      <div className="rounded-3xl border border-border/40 bg-white dark:bg-card/40 p-6 md:p-8 shadow-sm backdrop-blur-md">
+        <h3 className="mb-6 font-heading text-lg font-bold text-foreground">Categorii</h3>
+        <ul className="flex flex-col gap-2">
+          {/* Top Category: All Articles */}
+          <li>
+            <button
+              onClick={() => handleCategoryClick(null)}
+              className={cn(
+                "flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition-all hover:scale-101",
+                !activeCategory
+                  ? "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100/50 dark:border-blue-900/30"
+                  : "bg-slate-50 dark:bg-background/40 text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-foreground"
+              )}
+            >
+              <span>Toate articolele</span>
+              <span
+                className={cn(
+                  "inline-flex h-5.5 items-center justify-center rounded-lg px-2 text-[10px] font-extrabold shadow-sm border",
+                  !activeCategory
+                    ? "bg-white dark:bg-card border-blue-200/50 dark:border-blue-800/35 text-blue-600 dark:text-blue-400"
+                    : "bg-white dark:bg-card border-border/60 text-muted-foreground"
+                )}
+              >
+                {totalPublishedCount}
+              </span>
+            </button>
+          </li>
+
+          {categories.map((cat) => (
+            <li key={cat.id}>
+              <button
+                onClick={() => handleCategoryClick(cat.slug)}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition-all hover:scale-101",
+                  activeCategory === cat.slug
+                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100/50 dark:border-blue-900/30"
+                    : "bg-slate-50 dark:bg-background/40 text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-foreground"
+                )}
+              >
+                <span>{cat.name}</span>
+                <span
+                  className={cn(
+                    "inline-flex h-5.5 items-center justify-center rounded-lg px-2 text-[10px] font-extrabold shadow-sm border",
+                    activeCategory === cat.slug
+                      ? "bg-white dark:bg-card border-blue-200/50 dark:border-blue-800/35 text-blue-600 dark:text-blue-400"
+                      : "bg-white dark:bg-card border-border/60 text-muted-foreground"
+                  )}
+                >
+                  {cat.articleCount}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* ── Widget 3: Popular Articles ── */}
+      {popularPosts.length > 0 && (
+        <div className="rounded-3xl border border-border/40 bg-white dark:bg-card/40 p-6 md:p-8 shadow-sm backdrop-blur-md">
+          <h3 className="mb-6 font-heading text-lg font-bold text-foreground">Articole populare</h3>
+          <ul className="flex flex-col gap-5">
+            {popularPosts.map((post) => {
+              const postDate = format(new Date(post.publishedAt), "d MMM yyyy", { locale: ro });
+              return (
+                <li key={post.slug} className="group relative">
+                  <Link href={`/blog/${post.slug}`} className="flex gap-4 items-center">
+                    <div className="relative h-14 w-14 overflow-hidden rounded-xl bg-slate-100 border border-border/40 shrink-0">
+                      <Image
+                        src={post.coverImage}
+                        alt={post.title}
+                        fill
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <h4 className="font-heading text-sm font-bold text-foreground line-clamp-2 leading-snug group-hover:text-blue-600 transition-colors">
+                        {post.title}
+                      </h4>
+                      <span className="text-[11px] text-muted-foreground mt-1">
+                        {postDate}
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          
+          <div className="mt-6 pt-5 border-t border-border/40 text-center">
+            <Link 
+              href="/blog"
+              onClick={() => handleCategoryClick(null)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              Vezi toate articolele populare
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
 
     </aside>
   );

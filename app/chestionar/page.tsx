@@ -187,6 +187,19 @@ async function getOrSeedQuestionnaire() {
 export default async function ChestionarPage() {
     const questionnaireData = await getOrSeedQuestionnaire();
 
+    // Track visit
+    try {
+        await prisma.questionnaireAnalyticsEvent.create({
+            data: {
+                eventType: "VISIT",
+                questionnaireId: questionnaireData.id,
+                sessionId: "anonymous-visit",
+            },
+        });
+    } catch (e) {
+        console.error("Failed to track visit:", e);
+    }
+
     return (
         <div className="relative min-h-[85vh] flex items-center justify-center py-10 overflow-hidden">
             {/* Visual Accent top background */}

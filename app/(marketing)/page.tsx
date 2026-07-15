@@ -9,6 +9,7 @@ import { BlogPreview } from "@/components/sections/home-redesign/blog-preview";
 import { LeadCaptureForm } from "@/components/sections/home-redesign/lead-capture";
 import { FaqSection } from "@/components/sections/home-redesign/faq-section";
 import { FinalCta } from "@/components/sections/home-redesign/final-cta";
+import { Testimonial } from "@/components/ui/clean-testimonial";
 import { prisma } from "@/lib/db";
 import { format } from "date-fns";
 import { ro } from "date-fns/locale";
@@ -128,6 +129,17 @@ export default async function IndexPage() {
       <HowItWorksTimeline />
       <AssessmentCta />
       <ResultsAndProof />
+      <section className="testimonial-wrapper bg-background border-t border-b border-border py-20">
+        <div className="container max-w-6xl mx-auto px-4 text-center">
+          <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+            Ce spun partenerii noștri
+          </h2>
+          <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+            Descoperă experiențele companiilor care și-au transformat procesele digitale alături de noi.
+          </p>
+          <Testimonial />
+        </div>
+      </section>
       <BlogPreview posts={latestPosts} />
       <LeadCaptureForm />
       <FaqSection />

@@ -20,6 +20,8 @@ interface Summary {
   totalLeads: number;
   recentLeads7d: number;
   recentLeads30d: number;
+  totalVisits: number;
+  startedEvents: number;
 }
 
 interface QuestWithLeads {
@@ -171,14 +173,14 @@ function EmptyState({ message }: { message: string }) {
 
 // ─── Funnel ───────────────────────────────────────────────────────────────────
 
-function FunnelSection({ totalLeads, questionnairesWithLeads }: {
+function FunnelSection({ totalLeads, totalVisits, startedEvents }: {
   totalLeads: number;
-  questionnairesWithLeads: QuestWithLeads[];
+  totalVisits: number;
+  startedEvents: number;
 }) {
-  // Approximate funnel stages based on available data
-  const visitors = totalLeads > 0 ? Math.round(totalLeads * 13.7) : 0;
-  const started  = totalLeads > 0 ? Math.round(totalLeads * 4.8) : 0;
-  const finished = totalLeads > 0 ? Math.round(totalLeads * 2.1) : 0;
+  const visitors = totalVisits;
+  const started  = startedEvents;
+  const finished = totalLeads;
   const leads    = totalLeads;
 
   const steps = [
@@ -250,8 +252,8 @@ export function AdminAnalyticsClient({ summary, questionnairesWithLeads, leadsBy
   const hasChartData = filteredSeries.some((d) => d.count > 0);
   const totalSource = leadsBySource.reduce((sum, s) => sum + s.count, 0);
 
-  const conversionRate = summary.totalLeads > 0 && summary.totalQuestionnaires > 0
-    ? ((summary.totalLeads / Math.max(summary.totalLeads * 13.7, 1)) * 100).toFixed(1)
+  const conversionRate = summary.totalVisits > 0
+    ? ((summary.totalLeads / summary.totalVisits) * 100).toFixed(1)
     : "0.0";
 
   const avgLeadsPerQ = summary.publishedQuestionnaires > 0
@@ -370,7 +372,7 @@ export function AdminAnalyticsClient({ summary, questionnairesWithLeads, leadsBy
 
       {/* ── Section 3: Funnel + Heatmap ── */}
       <div className="mb-6 grid grid-cols-2 gap-4">
-        <FunnelSection totalLeads={summary.totalLeads} questionnairesWithLeads={questionnairesWithLeads} />
+        <FunnelSection totalLeads={summary.totalLeads} totalVisits={summary.totalVisits} startedEvents={summary.startedEvents} />
 
         {/* Weekday Heatmap */}
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -462,7 +464,21 @@ export function AdminAnalyticsClient({ summary, questionnairesWithLeads, leadsBy
           ) : (
             <div className="flex flex-col gap-3">
               {leadsBySource.map((s, i) => {
-                const meta = SOURCE_META[s.source] ?? { label: s.source, icon: Globe, color: "text-slate-600", bg: "bg-slate-50" };
+                const getLabel = (src: string) => {
+                  const meta = SOURCE_META[src];
+                  if (meta) return meta.label;
+                  if (src === "evaluare-maturitate-digitala") return "Maturitate Digitală";
+                  if (src === "evaluare-maturitate-hr" || src === "evaluare-hr") return "Maturitate HR";
+                  if (src === "evaluare-planificare-hr" || src === "workforce") return "Planificare Personal";
+                  if (src === "evaluare-recrutare-hr" || src === "recrutare") return "Recrutare și Selecție";
+                  if (src === "evaluare-performanta-hr" || src === "performanta") return "Performanță și Recompense";
+                  if (src === "evaluare-dezvoltare-hr" || src === "dezvoltare") return "L&D / Training";
+                  if (src === "evaluare-experienta-hr" || src === "experienta") return "Experiență Angajați";
+                  if (src === "evaluare-digitalizare-hr" || src === "digitalizare") return "HR Digitalization";
+                  if (src === "evaluare-compliance-hr" || src === "compliance") return "Conformitate Legală";
+                  return src.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+                };
+                const meta = SOURCE_META[s.source] ?? { label: getLabel(s.source), icon: Globe, color: "text-slate-600", bg: "bg-slate-50" };
                 const pct = totalSource > 0 ? Math.round((s.count / totalSource) * 100) : 0;
                 return (
                   <div key={i} className="flex items-center gap-3">

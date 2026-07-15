@@ -53,7 +53,10 @@ export async function GET(request: Request) {
       category: post.category?.name || "General",
       publishedAt: post.createdAt.toISOString(),
       readingTime: post.readingTime,
-      author: post.author?.name || "Echipa VreauDigitalizare",
+      author: {
+        name: post.author?.name || "Echipa VreauDigitalizare",
+        image: post.author?.image || null,
+      },
     }));
 
     return NextResponse.json({

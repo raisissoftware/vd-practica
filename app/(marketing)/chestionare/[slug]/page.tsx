@@ -81,6 +81,33 @@ async function getQuestionnaire(slug: string) {
 export default async function ChestionarSlugPage({ params }: Props) {
   const { slug } = await params;
 
+  // Track visit
+  try {
+    const dbSlug =
+      slug === "hr" ? "evaluare-maturitate-hr" :
+      slug === "workforce" ? "evaluare-planificare-hr" :
+      slug === "recrutare" ? "evaluare-recrutare-hr" :
+      slug === "performanta" ? "evaluare-performanta-hr" :
+      slug === "dezvoltare" ? "evaluare-dezvoltare-hr" :
+      slug === "experienta" ? "evaluare-experienta-hr" :
+      slug === "digitalizare" ? "evaluare-digitalizare-hr" :
+      slug === "compliance" ? "evaluare-compliance-hr" :
+      slug;
+    
+    const q = await prisma.questionnaire.findUnique({ where: { slug: dbSlug } });
+    if (q) {
+      await prisma.questionnaireAnalyticsEvent.create({
+        data: {
+          eventType: "VISIT",
+          questionnaireId: q.id,
+          sessionId: "anonymous-visit",
+        }
+      });
+    }
+  } catch (e) {
+    console.error("Failed to track slug page visit:", e);
+  }
+
   if (slug === "hr" || slug === "evaluare-maturitate-hr") {
     return (
       <>

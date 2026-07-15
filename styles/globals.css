@@ -90,3 +90,20 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+.testimonial-wrapper {
+  --background: 30 15% 98%;
+  --foreground: 0 0% 12%;
+  --muted-foreground: 0 0% 45%;
+  --accent: 18 45% 58%;
+  --border: 60 3% 90%;
+  --radius: 0rem;
+}
+
+.dark .testimonial-wrapper {
+  --background: 0 0% 10%;
+  --foreground: 0 0% 95%;
+  --muted-foreground: 0 0% 60%;
+  --accent: 18 40% 65%;
+  --border: 0 0% 22%;
+}
