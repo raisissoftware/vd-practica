@@ -4,60 +4,71 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 260 40% 99%;
+    --foreground: 262 45% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 262 45% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 98%;
-    --accent-foreground: 0 0% 9%;
+    --popover-foreground: 262 45% 11%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 262 30% 95%;
+    --secondary-foreground: 262 45% 15%;
+    --muted: 262 20% 95%;
+    --muted-foreground: 262 12% 45%;
+    --accent: 288 60% 96%;
+    --accent-foreground: 288 60% 25%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --radius: 0.5rem;
-    
-    --chart-1: 271.5 81.3% 55.9%;
-    --chart-2: 270 95% 75%;
-    --chart-3: 270 91% 65%;
-    --chart-4: 269 97% 85%;
-    --chart-5: 269 100% 92%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 262 25% 90%;
+    --input: 262 25% 90%;
+    --ring: 262 83% 58%;
+    --radius: 0.85rem;
+
+    /* Vibrant, multi-hue chart palette */
+    --chart-1: 262 83% 58%;
+    --chart-2: 320 82% 60%;
+    --chart-3: 190 90% 48%;
+    --chart-4: 38 95% 55%;
+    --chart-5: 160 70% 45%;
+
+    --glass-bg: 260 40% 99%;
+    --glass-border: 262 25% 90%;
+    --glow-primary: 262 83% 58%;
+    --grid-line: 262 25% 90%;
   }
 
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 8%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --background: 262 45% 6%;
+    --foreground: 260 30% 96%;
+    --card: 262 40% 9%;
+    --card-foreground: 260 30% 96%;
+    --popover: 262 40% 9%;
+    --popover-foreground: 260 30% 96%;
+    --primary: 262 83% 67%;
+    --primary-foreground: 262 45% 8%;
+    --secondary: 262 25% 16%;
+    --secondary-foreground: 260 30% 96%;
+    --muted: 262 20% 15%;
+    --muted-foreground: 262 15% 66%;
+    --accent: 288 45% 20%;
+    --accent-foreground: 288 60% 90%;
+    --destructive: 0 62.8% 45%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 262 25% 18%;
+    --input: 262 25% 18%;
+    --ring: 262 83% 67%;
 
-    --chart-1: 271.5 81.3% 55.9%;
-    --chart-2: 270 95% 75%;
-    --chart-3: 270 91% 65%;
-    --chart-4: 269 97% 85%;
-    --chart-5: 269 100% 92%;
+    --chart-1: 262 83% 67%;
+    --chart-2: 320 82% 65%;
+    --chart-3: 190 90% 55%;
+    --chart-4: 38 95% 60%;
+    --chart-5: 160 70% 52%;
+
+    --glass-bg: 262 45% 6%;
+    --glass-border: 262 25% 18%;
+    --glow-primary: 262 83% 67%;
+    --grid-line: 262 25% 18%;
   }
 }
 
@@ -69,6 +80,9 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  .dark body {
   }
 }
 
@@ -85,15 +99,29 @@
 }
 
 .text-gradient_indigo-purple {
-  background: linear-gradient(90deg, #6366f1 0%, rgb(168 85 247 / 0.8) 100%);
+  background: linear-gradient(90deg, #7c3aed 0%, #d946ef 50%, #06b6d4 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-.text-gradient_blue {
-  background: linear-gradient(90deg, #2563eb 0%, #0891b2 100%);
+/* Bold signature gradient — violet → fuchsia → cyan, animated flow */
+.text-gradient-bold {
+  background: linear-gradient(90deg, #7c3aed, #d946ef, #06b6d4, #7c3aed);
+  background-size: 300% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  animation: gradient-shift 6s ease infinite;
+}
+
+.bg-gradient-bold {
+  background: linear-gradient(90deg, #7c3aed, #d946ef, #06b6d4, #7c3aed);
+  background-size: 300% auto;
+  animation: gradient-shift 6s ease infinite;
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }

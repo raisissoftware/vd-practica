@@ -41,6 +41,7 @@ export async function GET(
     // 4. Trace common paths (ordered transitions per session)
     const sessionsMap = new Map<string, Array<{ questionId: string | null; type: string }>>();
     for (const event of events) {
+      if (!event.sessionId) continue;
       if (!sessionsMap.has(event.sessionId)) {
         sessionsMap.set(event.sessionId, []);
       }

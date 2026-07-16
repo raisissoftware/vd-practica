@@ -52,7 +52,7 @@ export async function PUT(
 
     const result = await prisma.$transaction(async (tx) => {
       // 1. Fetch current rule group
-      const currentGroup = await tx.conditionalRuleGroup.findUnique({
+      const currentGroup = await tx.questionRuleGroup.findUnique({
         where: { id: params.ruleId },
       });
 
@@ -67,7 +67,7 @@ export async function PUT(
       });
 
       // 3. Fetch all other rule groups
-      const otherGroups = await tx.conditionalRuleGroup.findMany({
+      const otherGroups = await tx.questionRuleGroup.findMany({
         where: {
           id: { not: params.ruleId },
           question: {
@@ -93,18 +93,18 @@ export async function PUT(
       };
 
       const allGroupsForValidation = [...otherGroups, mockUpdatedGroup];
-      const validationErrors = validateQuestionnaireRules(questions, allGroupsForValidation);
+      const validationErrors = validateQuestionnaireRules(questions as any, allGroupsForValidation as any);
 
       if (validationErrors.length > 0) {
         throw new Error(JSON.stringify(validationErrors));
       }
 
       // 5. Apply changes: delete old conditions and create new ones
-      await tx.condition.deleteMany({
+      await tx.questionCondition.deleteMany({
         where: { ruleGroupId: params.ruleId },
       });
 
-      const updatedGroup = await tx.conditionalRuleGroup.update({
+      const updatedGroup = await tx.questionRuleGroup.update({
         where: { id: params.ruleId },
         data: {
           logicOperator,
@@ -148,7 +148,7 @@ export async function DELETE(
   { params }: { params: { id: string; ruleId: string } }
 ) {
   try {
-    const group = await prisma.conditionalRuleGroup.findUnique({
+    const group = await prisma.questionRuleGroup.findUnique({
       where: { id: params.ruleId },
     });
 
@@ -159,10 +159,10 @@ export async function DELETE(
     // Cascade delete of conditions is handled in Prisma/PostgreSQL schema,
     // but we can explicitly delete it inside transaction
     await prisma.$transaction([
-      prisma.condition.deleteMany({
+      prisma.questionCondition.deleteMany({
         where: { ruleGroupId: params.ruleId },
       }),
-      prisma.conditionalRuleGroup.delete({
+      prisma.questionRuleGroup.delete({
         where: { id: params.ruleId },
       }),
     ]);

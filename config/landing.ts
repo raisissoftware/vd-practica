@@ -2,50 +2,50 @@ import { FeatureLdg, InfoLdg, TestimonialType } from "types";
 
 export const infos: InfoLdg[] = [
   {
-    title: "Empower your projects",
+    title: "Accelerează creșterea afacerii tale",
     description:
-      "Unlock the full potential of your projects with our open-source SaaS platform. Collaborate seamlessly, innovate effortlessly, and scale limitlessly.",
+      "Deblochează potențialul maxim al proiectului tău prin soluții digitale personalizate. De la o prezență online de impact până la automatizarea proceselor interne.",
     image: "/_static/illustrations/work-from-home.jpg",
     list: [
       {
-        title: "Collaborative",
-        description: "Work together with your team members in real-time.",
+        title: "Colaborare",
+        description: "Lucrăm îndeaproape cu tine pentru a înțelege viziunea și obiectivele afacerii tale.",
         icon: "laptop",
       },
       {
-        title: "Innovative",
-        description: "Stay ahead of the curve with access constant updates.",
+        title: "Inovație",
+        description: "Folosim cele mai noi tehnologii pentru a-ți menține proiectul cu un pas înaintea competiției.",
         icon: "settings",
       },
       {
-        title: "Scalable",
+        title: "Scalabilitate",
         description:
-          "Our platform offers the scalability needed to adapt to your needs.",
+          "Construim platforme și aplicații care cresc și se adaptează odată cu nevoile tale.",
         icon: "search",
       },
     ],
   },
   {
-    title: "Seamless Integration",
+    title: "Integrare și Automatizare",
     description:
-      "Integrate our open-source SaaS seamlessly into your existing workflows. Effortlessly connect with your favorite tools and services for a streamlined experience.",
+      "Conectăm afacerea ta cu instrumentele digitale potrivite. Automatizăm fluxurile de lucru pentru a economisi timp, a reduce erorile și a eficientiza costurile.",
     image: "/_static/illustrations/work-from-home.jpg",
     list: [
       {
-        title: "Flexible",
+        title: "Sisteme Flexibile",
         description:
-          "Customize your integrations to fit your unique requirements.",
+          "Personalizăm integrările software pentru a se potrivi perfect cu modul tău de lucru.",
         icon: "laptop",
       },
       {
-        title: "Efficient",
-        description: "Streamline your processes and reducing manual effort.",
+        title: "Eficiență",
+        description: "Reducem munca manuală prin integrări inteligente și automatizări de top.",
         icon: "search",
       },
       {
-        title: "Reliable",
+        title: "Siguranță",
         description:
-          "Rely on our robust infrastructure and comprehensive documentation.",
+          "Te poți baza pe o infrastructură robustă, securitate web și mentenanță continuă.",
         icon: "settings",
       },
     ],
@@ -54,44 +54,44 @@ export const infos: InfoLdg[] = [
 
 export const features: FeatureLdg[] = [
   {
-    title: "Feature 1",
+    title: "Dezvoltare Web",
     description:
-      "Amet praesentium deserunt ex commodi tempore fuga voluptatem. Sit, sapiente.",
+      "Creăm site-uri de prezentare și magazine online rapide, sigure și optimizate pentru conversii.",
     link: "/",
     icon: "nextjs",
   },
   {
-    title: "Feature 2",
+    title: "Optimizare SEO",
     description:
-      "Amet praesentium deserunt ex commodi tempore fuga voluptatem. Sit, sapiente.",
+      "Îți propulsăm afacerea pe prima pagină în Google pentru a atrage trafic organic și relevant.",
     link: "/",
     icon: "google",
   },
   {
-    title: "Feature 3",
+    title: "Cod de Calitate",
     description:
-      "Amet praesentium deserunt ex commodi tempore fuga voluptatem. Sit, sapiente.",
+      "Dezvoltăm aplicații folosind cele mai bune practici din industrie pentru o performanță impecabilă.",
     link: "/",
     icon: "gitHub",
   },
   {
-    title: "Feature 4",
+    title: "Design Responsiv",
     description:
-      "Amet praesentium deserunt ex commodi tempore fuga voluptatem. Sit, sapiente.",
+      "Experiență vizuală perfectă pe orice dispozitiv: telefon mobil, tabletă sau desktop.",
     link: "/",
     icon: "laptop",
   },
   {
-    title: "Feature 5",
+    title: "Consultanță IT",
     description:
-      "Amet praesentium deserunt ex commodi tempore fuga voluptatem. Sit, sapiente.",
+      "Te ghidăm pas cu pas în procesul de transformare digitală, de la idee până la lansare.",
     link: "/",
     icon: "user",
   },
   {
-    title: "Feature 6",
+    title: "Mentenanță și Suport",
     description:
-      "Amet praesentium deserunt ex commodi tempore fuga voluptatem. Sit, sapiente.",
+      "Rămânem alături de tine și după lansarea proiectului pentru actualizări și asistență tehnică.",
     link: "/",
     icon: "copy",
   },
@@ -99,52 +99,52 @@ export const features: FeatureLdg[] = [
 
 export const testimonials: TestimonialType[] = [
   {
-    name: "John Doe",
-    job: "Full Stack Developer",
+    name: "Ion Popescu",
+    job: "Antreprenor",
     image: "https://randomuser.me/api/portraits/men/1.jpg",
     review:
-      "The next-saas-stripe-starter repo has truly revolutionized my development workflow. With its comprehensive features and seamless integration with Stripe, I've been able to build and deploy projects faster than ever before. The documentation is clear and concise, making it easy to navigate through the setup process. I highly recommend next-saas-stripe-starter to any developer.",
+      "Echipa VreauDigitalizare a transformat complet modul în care operăm. Noul magazin online este extrem de rapid și generează vizibil mai multe vânzări. Comunicarea a fost excelentă, recomand cu încredere!",
   },
   {
-    name: "Alice Smith",
-    job: "UI/UX Designer",
+    name: "Alina Radu",
+    job: "Manager Marketing",
     image: "https://randomuser.me/api/portraits/women/2.jpg",
     review:
-      "Thanks to next-saas-stripe-starter, I've been able to create modern and attractive user interfaces in record time. The starter kit provides a solid foundation for building sleek and intuitive designs, allowing me to focus more on the creative aspects of my work.",
+      "Colaborarea a fost peste așteptări. Noul design al platformei ne-a ajutat să atragem un public complet nou, iar interfața este foarte intuitivă pentru clienții noștri.",
   },
   {
-    name: "David Johnson",
-    job: "DevOps Engineer",
+    name: "Andrei Ionescu",
+    job: "Fondator Startup",
     image: "https://randomuser.me/api/portraits/men/3.jpg",
     review:
-      "Thanks to next-saas-stripe-starter, I was able to streamline the entire process and get payments up and running in no time. ",
+      "Aveam nevoie de o aplicație web complexă și de o integrare sigură pentru plăți. VreauDigitalizare a livrat proiectul impecabil, respectând atât bugetul, cât și termenele stabilite.",
   },
   {
-    name: "Michael Wilson",
-    job: "Project Manager",
+    name: "Mihai Stan",
+    job: "Director General",
     image: "https://randomuser.me/api/portraits/men/5.jpg",
     review:
-      "I'm impressed by the quality of code and clear documentation of next-saas-stripe-starter. Kudos to the team!",
+      "Sunt profund impresionat de profesionalismul echipei și de soluțiile tehnice propuse. Ne-au oferit exact platforma de care aveam nevoie pentru a ne extinde operațiunile.",
   },
   {
-    name: "Sophia Garcia",
-    job: "Data Analyst",
+    name: "Sofia Marin",
+    job: "Manager Operațiuni",
     image: "https://randomuser.me/api/portraits/women/6.jpg",
     review:
-      "next-saas-stripe-starter provided me with the tools I needed to efficiently manage user data. Thank you so much!",
+      "Panoul de administrare creat pe comandă ne permite să gestionăm datele clienților și comenzile mult mai eficient. Mulțumim întregii echipe pentru răbdare și dedicare!",
   },
   {
-    name: "Emily Brown",
-    job: "Marketing Manager",
+    name: "Elena Dumitrescu",
+    job: "Proprietar Afacere",
     image: "https://randomuser.me/api/portraits/women/4.jpg",
     review:
-      "next-saas-stripe-starter has been an invaluable asset in my role as a marketing manager. With its seamless integration with Stripe, I've been able to launch targeted marketing campaigns with built-in payment functionality, allowing us to monetize our products and services more effectively.",
+      "Automatizarea fluxului de comenzi ne-a salvat zeci de ore pe săptămână. A fost o investiție inteligentă care s-a amortizat aproape imediat. Recomand serviciile lor oricui vrea să crească.",
   },
   {
-    name: "Jason Stan",
-    job: "Web Designer",
+    name: "George Vasilescu",
+    job: "Director Vânzări B2B",
     image: "https://randomuser.me/api/portraits/men/9.jpg",
     review:
-      "Thanks to next-saas-stripe-starter, I've been able to create modern and attractive user interfaces in record time. The starter kit provides a solid foundation for building sleek and intuitive designs, allowing me to focus more on the creative aspects of my work.",
+      "Platforma dezvoltată pentru noi arată și funcționează perfect. Ne-au oferit o bază tehnică foarte solidă, ușor de folosit de către echipa de vânzări. O treabă excelentă!",
   },
 ];

@@ -33,7 +33,7 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const ruleGroups = await prisma.conditionalRuleGroup.findMany({
+    const ruleGroups = await prisma.questionRuleGroup.findMany({
       where: {
         question: {
           questionnaireId: params.id,
@@ -83,7 +83,7 @@ export async function POST(
       });
 
       // 2. Fetch existing rule groups to check for cycles
-      const existingGroups = await tx.conditionalRuleGroup.findMany({
+      const existingGroups = await tx.questionRuleGroup.findMany({
         where: {
           question: {
             questionnaireId: params.id,
@@ -108,14 +108,14 @@ export async function POST(
       };
 
       const allGroupsForValidation = [...existingGroups, mockNewGroup];
-      const validationErrors = validateQuestionnaireRules(questions, allGroupsForValidation);
+      const validationErrors = validateQuestionnaireRules(questions as any, allGroupsForValidation as any);
 
       if (validationErrors.length > 0) {
         throw new Error(JSON.stringify(validationErrors));
       }
 
       // 4. Persistence
-      const ruleGroup = await tx.conditionalRuleGroup.create({
+      const ruleGroup = await tx.questionRuleGroup.create({
         data: {
           questionId,
           logicOperator,

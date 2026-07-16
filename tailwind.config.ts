@@ -21,6 +21,21 @@ const config = {
     },
     extend: {
       colors: {
+        // Bold brand accent — mapped onto the `indigo-*` utility name so every
+        // existing `indigo-*` usage across the site becomes electric violet.
+        indigo: {
+          50: "#f5f3ff",
+          100: "#ede9fe",
+          200: "#ddd6fe",
+          300: "#c4b5fd",
+          400: "#a78bfa",
+          500: "#8b5cf6",
+          600: "#7c3aed",
+          700: "#6d28d9",
+          800: "#5b21b6",
+          900: "#4c1d95",
+          950: "#2e1065",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -125,6 +140,21 @@ const config = {
             opacity: "1",
           },
         },
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(calc(-100% - 3rem))" },
+        },
+        // Animated flowing gradient (for bold gradient text/buttons)
+        "gradient-shift": {
+          "0%, 100%": { "background-position": "0% 50%" },
+          "50%": { "background-position": "100% 50%" },
+        },
+        // Slow drifting aurora blobs in the background
+        aurora: {
+          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
+          "33%": { transform: "translate(30px, -40px) scale(1.1)" },
+          "66%": { transform: "translate(-20px, 30px) scale(0.95)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -137,6 +167,10 @@ const config = {
         // Fade in and out
         "fade-in": "fade-in 0.4s",
         "fade-out": "fade-out 0.4s",
+        marquee: "marquee 25s linear infinite",
+        "gradient-shift": "gradient-shift 6s ease infinite",
+        "aurora-slow": "aurora 18s ease-in-out infinite",
+        "aurora-slower": "aurora 24s ease-in-out infinite",
       },
     },
   },

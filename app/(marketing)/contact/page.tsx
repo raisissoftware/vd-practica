@@ -1,150 +1,79 @@
-'use client';
+import { Metadata } from "next";
+import { BookingClient } from "@/components/booking/booking-client";
+import { Mail, Phone, MapPin, MessageSquare } from "lucide-react";
 
-import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+export const metadata: Metadata = {
+  title: "Contact & Programare Apel | vreaudigitalizare.eu",
+  description: "Dorești să îți digitalizezi compania? Rezervă un apel de consultanță strategică gratuită sau trimite-ne un mesaj rapid.",
+};
 
 export default function ContactPage() {
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isSuccess, setIsSuccess] = useState(false);
-    const [error, setError] = useState("");
+  return (
+    <div className="relative min-h-screen bg-slate-50/50 py-16 dark:bg-zinc-950/40">
+      {/* Background visual accents */}
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -top-40 left-1/4 h-[600px] w-[600px] rounded-full bg-indigo-500/5 blur-3xl" />
+        <div className="absolute top-60 right-1/4 h-[400px] w-[400px] rounded-full bg-pink-500/5 blur-3xl" />
+      </div>
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setIsSubmitting(true);
-        setError("");
-
-        const formData = new FormData(event.currentTarget);
-        const data = {
-            name: formData.get("name"),
-            company: formData.get("company"),
-            email: formData.get("email"),
-            message: formData.get("message"),
-        };
-
-        try {
-            const response = await fetch("/api/contact", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(data),
-            });
-
-            if (!response.ok) {
-                throw new Error("Ceva nu a mers bine la trimiterea datelor.");
-            }
-
-            setIsSuccess(true);
-        } catch (err: any) {
-            setError(err.message || "A apărut o eroare neașteptată.");
-        } finally {
-            setIsSubmitting(false);
-        }
-    }
-
-    return (
-        <div className="container max-w-4xl mx-auto py-12 md:py-20 px-4">
-            <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-                <h1 className="font-urban text-3xl font-extrabold tracking-tight sm:text-4xl text-foreground">
-                    Începe Transformarea Digitală
-                </h1>
-                <p className="text-muted-foreground text-lg">
-                    Completează formularul de mai jos, iar specialiștii noștri vor analiza profilul companiei tale pentru a pregăti auditul inițial.
-                </p>
-            </div>
-
-            <div className="bg-background border border-border rounded-2xl p-6 md:p-10 shadow-sm max-w-xl mx-auto">
-                {isSuccess ? (
-                    // Mesaj de Succes
-                    <div className="text-center py-8 space-y-4">
-                        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400 text-2xl">
-                            ✓
-                        </div>
-                        <h2 className="text-2xl font-bold font-urban text-foreground">Solicitare Trimisă!</h2>
-                        <p className="text-muted-foreground">
-                            Îți mulțumim! Datele companiei tale au fost înregistrate. Un consultant din echipa Vreau Digitalizare te va contacta în cel mai scurt timp.
-                        </p>
-                    </div>
-                ) : (
-                    // Formularul Activ
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        {error && (
-                            <div className="p-3 rounded-md bg-destructive/10 text-destructive text-sm font-medium">
-                                {error}
-                            </div>
-                        )}
-
-                        <div className="space-y-2">
-                            <label htmlFor="name" className="text-sm font-medium text-foreground">
-                                Nume Complet
-                            </label>
-                            <input
-                                type="text"
-                                id="name"
-                                name="name"
-                                required
-                                disabled={isSubmitting}
-                                placeholder="Ex: Ion Popescu"
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label htmlFor="company" className="text-sm font-medium text-foreground">
-                                Numele Companiei
-                            </label>
-                            <input
-                                type="text"
-                                id="company"
-                                name="company"
-                                required
-                                disabled={isSubmitting}
-                                placeholder="Ex: Tech Solutions S.R.L."
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label htmlFor="email" className="text-sm font-medium text-foreground">
-                                Email Business
-                            </label>
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                required
-                                disabled={isSubmitting}
-                                placeholder="ion.popescu@companie.ro"
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label htmlFor="message" className="text-sm font-medium text-foreground">
-                                Ce procese dorești să digitalizezi?
-                            </label>
-                            <textarea
-                                id="message"
-                                name="message"
-                                rows={4}
-                                disabled={isSubmitting}
-                                placeholder="Ex: Automatizare facturare, managementul stocurilor, integrare CRM..."
-                                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-                            />
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className={cn(
-                                buttonVariants({ size: "lg" }),
-                                "w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium cursor-pointer transition-all disabled:opacity-50"
-                            )}
-                        >
-                            {isSubmitting ? "Se trimite..." : "Trimite Solicitarea"}
-                        </button>
-                    </form>
-                )}
-            </div>
+      <div className="container relative px-4 mx-auto max-w-6xl">
+        {/* Title Header */}
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-zinc-50">
+            Hai să vorbim despre proiectul tău
+          </h1>
+          <p className="mt-4 text-base text-slate-500 dark:text-zinc-400">
+            Alege o zi și o oră pentru a programa o discuție gratuită de 30 de minute cu noi, sau contactează-ne folosind informațiile de mai jos.
+          </p>
         </div>
-    );
+
+        {/* Info Grid (Email, Phone, Office) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16 max-w-4xl mx-auto">
+          <div className="flex items-start gap-4 rounded-xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-zinc-800/40 dark:bg-zinc-900/40">
+            <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+              <Mail className="size-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-zinc-100">Scrie-ne un email</h4>
+              <p className="text-xs text-slate-500 mt-1 dark:text-zinc-400">Răspundem în maximum 24 de ore.</p>
+              <a href="mailto:contact@vreaudigitalizare.eu" className="text-xs font-semibold text-indigo-600 hover:underline mt-2 block dark:text-indigo-400">
+                contact@vreaudigitalizare.eu
+              </a>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-4 rounded-xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-zinc-800/40 dark:bg-zinc-900/40">
+            <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+              <Phone className="size-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-zinc-100">Suna-ne direct</h4>
+              <p className="text-xs text-slate-500 mt-1 dark:text-zinc-400">Luni - Vineri între 09:00 și 17:00.</p>
+              <a href="tel:+40722000000" className="text-xs font-semibold text-indigo-600 hover:underline mt-2 block dark:text-indigo-400">
+                +40 722 000 000
+              </a>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-4 rounded-xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-zinc-800/40 dark:bg-zinc-900/40">
+            <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+              <MapPin className="size-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-zinc-100">Locație birou</h4>
+              <p className="text-xs text-slate-500 mt-1 dark:text-zinc-400">Te așteptăm la o cafea.</p>
+              <span className="text-xs font-semibold text-slate-700 mt-2 block dark:text-zinc-300">
+                București, România
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Scheduling Core Container */}
+        <div className="w-full flex justify-center">
+          <BookingClient />
+        </div>
+      </div>
+    </div>
+  );
 }

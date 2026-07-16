@@ -9,6 +9,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@/components/analytics";
 import ModalProvider from "@/components/modals/providers";
 import { TailwindIndicator } from "@/components/tailwind-indicator";
+import { AuroraBackground } from "@/components/ui/effects/aurora-background";
+import { PageTransition } from "@/components/layout/page-transition";
 
 interface RootLayoutProps {
   children: React.ReactNode;
@@ -36,9 +38,13 @@ export default function RootLayout({ children }: RootLayoutProps) {
             enableSystem
             disableTransitionOnChange
           >
-            <ModalProvider>{children}</ModalProvider>
+            <AuroraBackground />
+            <ModalProvider>
+              <PageTransition>{children}</PageTransition>
+            </ModalProvider>
             <Analytics />
             <Toaster richColors closeButton />
+            <TailwindIndicator />
           </ThemeProvider>
         </SessionProvider>
       </body>

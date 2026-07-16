@@ -4,44 +4,44 @@ import { env } from "@/env.mjs";
 const site_url = env.NEXT_PUBLIC_APP_URL;
 
 export const siteConfig: SiteConfig = {
-  name: "SaaS Starter",
+  name: "VreauDigitalizare",
   description:
-    "Get your project off to an explosive start with SaaS Starter! Harness the power of Next.js 14, Prisma, Neon, Auth.js v5, Resend, React Email, Shadcn/ui and Stripe to build your next big thing.",
+    "Soluții complete pentru digitalizarea afacerii tale. Transformăm ideile în realitate prin platforme web, aplicații moderne și strategii digitale.",
   url: site_url,
   ogImage: `${site_url}/_static/og.jpg`,
   links: {
-    twitter: "https://twitter.com/miickasmt",
-    github: "https://github.com/mickasmt/next-saas-stripe-starter",
+    twitter: "https://twitter.com",
+    github: "https://github.com",
   },
-  mailSupport: "support@saas-starter.com",
+  mailSupport: "contact@vreaudigitalizare.eu",
 };
 
 export const footerLinks: SidebarNavItem[] = [
   {
-    title: "Company",
+    title: "Companie",
     items: [
-      { title: "About", href: "#" },
-      { title: "Enterprise", href: "#" },
-      { title: "Terms", href: "/terms" },
-      { title: "Privacy", href: "/privacy" },
+      { title: "Despre noi", href: "/despre-noi" },
+      { title: "Servicii", href: "/servicii" },
+      { title: "Termeni și Condiții", href: "/termeni" },
+      { title: "Politica de Confidențialitate", href: "/confidentialitate" },
     ],
   },
   {
-    title: "Product",
+    title: "Clienți",
     items: [
-      { title: "Security", href: "#" },
-      { title: "Customization", href: "#" },
-      { title: "Customers", href: "#" },
-      { title: "Changelog", href: "#" },
+      { title: "Portofoliu", href: "/portofoliu" },
+      { title: "Studii de caz", href: "/studii-de-caz" },
+      { title: "Testimoniale", href: "/testimoniale" },
+      { title: "Securitate", href: "/securitate" },
     ],
   },
   {
-    title: "Docs",
+    title: "Resurse",
     items: [
-      { title: "Introduction", href: "#" },
-      { title: "Installation", href: "#" },
-      { title: "Components", href: "#" },
-      { title: "Code Blocks", href: "#" },
+      { title: "Blog", href: "/blog" },
+      { title: "Ghiduri", href: "/ghiduri" },
+      { title: "Întrebări Frecvente", href: "/faq" },
+      { title: "Contact", href: "/contact" },
     ],
   },
 ];

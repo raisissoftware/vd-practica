@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { docsConfig } from "@/config/docs";
 import { marketingConfig } from "@/config/marketing";
@@ -53,15 +54,37 @@ export function NavMobile() {
         )}
       </button>
 
-      <nav
-        className={cn(
-          "fixed inset-0 z-20 hidden w-full overflow-auto bg-background px-5 py-16 lg:hidden",
-          open && "block",
-        )}
-      >
-        <ul className="grid divide-y divide-muted">
-          {links && links.length > 0 && links.map(({ title, href }) => (
-            <li key={href} className="py-3">
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-20 w-full overflow-auto bg-background/95 backdrop-blur-md px-5 py-16 lg:hidden"
+          >
+            <motion.ul 
+              className="grid divide-y divide-muted"
+              initial="hidden"
+              animate="show"
+              exit="hidden"
+              variants={{
+                hidden: { opacity: 0 },
+                show: {
+                  opacity: 1,
+                  transition: { staggerChildren: 0.05 }
+                }
+              }}
+            >
+              {links && links.length > 0 && links.map(({ title, href }) => (
+                <motion.li 
+                  key={href} 
+                  className="py-3"
+                  variants={{
+                    hidden: { opacity: 0, x: -20 },
+                    show: { opacity: 1, x: 0 }
+                  }}
+                >
               <Link
                 href={href}
                 onClick={() => setOpen(false)}
@@ -69,13 +92,16 @@ export function NavMobile() {
               >
                 {title}
               </Link>
-            </li>
+            </motion.li>
           ))}
 
           {session ? (
             <>
               {session.user.role === "ADMIN" ? (
-                <li className="py-3">
+                <motion.li 
+                  className="py-3"
+                  variants={{ hidden: { opacity: 0, x: -20 }, show: { opacity: 1, x: 0 } }}
+                >
                   <Link
                     href="/admin"
                     onClick={() => setOpen(false)}
@@ -83,10 +109,13 @@ export function NavMobile() {
                   >
                     Admin
                   </Link>
-                </li>
+                </motion.li>
               ) : null}
 
-              <li className="py-3">
+              <motion.li 
+                className="py-3"
+                variants={{ hidden: { opacity: 0, x: -20 }, show: { opacity: 1, x: 0 } }}
+              >
                 <Link
                   href="/dashboard"
                   onClick={() => setOpen(false)}
@@ -94,11 +123,14 @@ export function NavMobile() {
                 >
                   Dashboard
                 </Link>
-              </li>
+              </motion.li>
             </>
           ) : (
             <>
-              <li className="py-3">
+              <motion.li 
+                className="py-3"
+                variants={{ hidden: { opacity: 0, x: -20 }, show: { opacity: 1, x: 0 } }}
+              >
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
@@ -106,9 +138,12 @@ export function NavMobile() {
                 >
                   Login
                 </Link>
-              </li>
+              </motion.li>
 
-              <li className="py-3">
+              <motion.li 
+                className="py-3"
+                variants={{ hidden: { opacity: 0, x: -20 }, show: { opacity: 1, x: 0 } }}
+              >
                 <Link
                   href="/register"
                   onClick={() => setOpen(false)}
@@ -116,10 +151,10 @@ export function NavMobile() {
                 >
                   Sign up
                 </Link>
-              </li>
+              </motion.li>
             </>
           )}
-        </ul>
+        </motion.ul>
 
         {documentation ? (
           <div className="mt-8 block md:hidden">
@@ -134,7 +169,9 @@ export function NavMobile() {
           </Link>
           <ModeToggle />
         </div>
-      </nav>
+        </motion.nav>
+        )}
+      </AnimatePresence>
     </>
   );
 }

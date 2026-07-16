@@ -7,7 +7,7 @@ describe("evaluateCondition", () => {
     const cond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "EQUALS",
+      operator: "EQUALS" as const,
       value: "Yes",
     };
     expect(evaluateCondition(cond, "Yes")).toBe(true);
@@ -19,7 +19,7 @@ describe("evaluateCondition", () => {
     const cond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "NOT_EQUALS",
+      operator: "NOT_EQUALS" as const,
       value: "Yes",
     };
     expect(evaluateCondition(cond, "No")).toBe(true);
@@ -30,13 +30,13 @@ describe("evaluateCondition", () => {
     const containsCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "CONTAINS",
+      operator: "CONTAINS" as const,
       value: "retail",
     };
     const notContainsCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "NOT_CONTAINS",
+      operator: "NOT_CONTAINS" as const,
       value: "retail",
     };
     expect(evaluateCondition(containsCond, "Comerț / Retail")).toBe(true);
@@ -48,12 +48,12 @@ describe("evaluateCondition", () => {
     const emptyCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "IS_EMPTY",
+      operator: "IS_EMPTY" as const,
     };
     const notEmptyCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "IS_NOT_EMPTY",
+      operator: "IS_NOT_EMPTY" as const,
     };
     expect(evaluateCondition(emptyCond, "")).toBe(true);
     expect(evaluateCondition(emptyCond, null)).toBe(true);
@@ -68,19 +68,19 @@ describe("evaluateCondition", () => {
     const gtCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "GT",
+      operator: "GT" as const,
       value: "10",
     };
     const ltCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "LT",
+      operator: "LT" as const,
       value: "10",
     };
     const betweenCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "BETWEEN",
+      operator: "BETWEEN" as const,
       value: "5",
       valueSecondary: "15",
     };
@@ -101,13 +101,13 @@ describe("evaluateCondition", () => {
     const includesCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "INCLUDES",
+      operator: "INCLUDES" as const,
       value: "CRM",
     };
     const excludesCond: Condition = {
       ruleGroupId: "g1",
       sourceQuestionId: "q1",
-      operator: "EXCLUDES",
+      operator: "EXCLUDES" as const,
       value: "CRM",
     };
 
@@ -125,8 +125,8 @@ describe("evaluateRuleGroups", () => {
       questionId: "qTarget",
       logicOperator: "AND",
       conditions: [
-        { ruleGroupId: "g1", sourceQuestionId: "q1", operator: "EQUALS", value: "Yes" },
-        { ruleGroupId: "g1", sourceQuestionId: "q2", operator: "GT", value: "5" },
+        { ruleGroupId: "g1", sourceQuestionId: "q1", operator: "EQUALS" as const, value: "Yes" },
+        { ruleGroupId: "g1", sourceQuestionId: "q2", operator: "GT" as const, value: "5" },
       ],
     };
 
@@ -147,7 +147,7 @@ describe("evaluateQuestionnaireVisibility", () => {
             questionId: "q2",
             logicOperator: "AND" as const,
             conditions: [
-              { ruleGroupId: "g1", sourceQuestionId: "q1", operator: "EQUALS", value: "Yes" },
+              { ruleGroupId: "g1", sourceQuestionId: "q1", operator: "EQUALS" as const, value: "Yes" },
             ],
           },
         ],
@@ -160,7 +160,7 @@ describe("evaluateQuestionnaireVisibility", () => {
             questionId: "q3",
             logicOperator: "AND" as const,
             conditions: [
-              { ruleGroupId: "g2", sourceQuestionId: "q2", operator: "EQUALS", value: "Yes" },
+              { ruleGroupId: "g2", sourceQuestionId: "q2", operator: "EQUALS" as const, value: "Yes" },
             ],
           },
         ],
