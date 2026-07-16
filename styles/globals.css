@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 260 40% 99%;
+    --foreground: 262 45% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 262 45% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 262 45% 11%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 262 30% 95%;
+    --secondary-foreground: 262 45% 15%;
+    --muted: 262 20% 95%;
+    --muted-foreground: 262 12% 45%;
+    --accent: 288 60% 96%;
+    --accent-foreground: 288 60% 25%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 262 25% 90%;
+    --input: 262 25% 90%;
+    --ring: 262 83% 58%;
+    --radius: 0.85rem;
+
+    /* Vibrant, multi-hue chart palette */
+    --chart-1: 262 83% 58%;
+    --chart-2: 320 82% 60%;
+    --chart-3: 190 90% 48%;
+    --chart-4: 38 95% 55%;
+    --chart-5: 160 70% 45%;
+
+    --glass-bg: 260 40% 99%;
+    --glass-border: 262 25% 90%;
+    --glow-primary: 262 83% 58%;
+    --grid-line: 262 25% 90%;
+  }
+
+  .dark {
+    --background: 262 45% 6%;
+    --foreground: 260 30% 96%;
+    --card: 262 40% 9%;
+    --card-foreground: 260 30% 96%;
+    --popover: 262 40% 9%;
+    --popover-foreground: 260 30% 96%;
+    --primary: 262 83% 67%;
+    --primary-foreground: 262 45% 8%;
+    --secondary: 262 25% 16%;
+    --secondary-foreground: 260 30% 96%;
+    --muted: 262 20% 15%;
+    --muted-foreground: 262 15% 66%;
+    --accent: 288 45% 20%;
+    --accent-foreground: 288 60% 90%;
+    --destructive: 0 62.8% 45%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 262 25% 18%;
+    --input: 262 25% 18%;
+    --ring: 262 83% 67%;
+
+    --chart-1: 262 83% 67%;
+    --chart-2: 320 82% 65%;
+    --chart-3: 190 90% 55%;
+    --chart-4: 38 95% 60%;
+    --chart-5: 160 70% 52%;
+
+    --glass-bg: 262 45% 6%;
+    --glass-border: 262 25% 18%;
+    --glow-primary: 262 83% 67%;
+    --grid-line: 262 25% 18%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  .dark body {
+  }
+}
+
+@layer utilities {
+  .step {
+    counter-increment: step;
+  }
+
+  .step:before {
+    @apply absolute w-9 h-9 bg-muted rounded-full font-mono font-medium text-center text-base inline-flex items-center justify-center -indent-px border-4 border-background;
+    @apply ml-[-50px] mt-[-4px];
+    content: counter(step);
+  }
+}
+
+.text-gradient_indigo-purple {
+  background: linear-gradient(90deg, #7c3aed 0%, #d946ef 50%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Bold signature gradient — violet → fuchsia → cyan, animated flow */
+.text-gradient-bold {
+  background: linear-gradient(90deg, #7c3aed, #d946ef, #06b6d4, #7c3aed);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 6s ease infinite;
+}
+
+.bg-gradient-bold {
+  background: linear-gradient(90deg, #7c3aed, #d946ef, #06b6d4, #7c3aed);
+  background-size: 300% auto;
+  animation: gradient-shift 6s ease infinite;
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
