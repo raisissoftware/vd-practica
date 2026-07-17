@@ -1,0 +1,120 @@
+---
+export const prerender = false;
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+
+// 1. Verificăm autentificarea utilizatorului
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isLoggedIn = false;
+let sessionUserId = null;
+let user = null;
+
+if (sessionToken) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: true }
+    });
+    if (session && session.expiresAt > new Date()) {
+      isLoggedIn = true;
+      sessionUserId = session.userId;
+      user = session.user;
+    }
+  } catch (e) {
+    console.error("Eroare la verificarea sesiunii:", e);
+  }
+}
+
+if (!isLoggedIn || !sessionUserId) {
+  return Astro.redirect("/");
+}
+
+// 2. Preiau istoricul din DB
+const history = await prisma.quizResult.findMany({
+  where: { userId: sessionUserId },
+  orderBy: { createdAt: 'desc' }
+});
+---
+
+<MainLayout title="Istoric Rezultate | VreauDigital">
+  <div class="min-h-screen bg-gradient-to-b from-neutral-50 to-neutral-100 dark:from-neutral-950 dark:to-neutral-900">
+    <div class="max-w-6xl mx-auto px-4 py-8 md:py-12">
+      
+      {/* ═══════════ HEADER ═══════════ */}
+      <div class="relative bg-neutral-900 text-white p-8 md:p-10 rounded-2xl shadow-2xl mb-8 overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(139,92,246,0.15),transparent_60%)] pointer-events-none"></div>
+        
+        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div>
+            <p class="text-violet-400 text-xs font-bold uppercase tracking-[0.2em] mb-2">Activitatea Ta</p>
+            <h1 class="text-3xl md:text-4xl font-extrabold mb-2 leading-tight">Istoric Evaluări</h1>
+            <p class="text-neutral-400 text-sm md:text-base max-w-lg">Aici poți revedea toate testele și analizele completate de tine în trecut.</p>
+          </div>
+          
+          <div class="flex items-center gap-5">
+            <a href="/dashboard/chestionar" class="py-3 px-6 rounded-xl bg-violet-600 text-white font-extrabold text-sm hover:bg-violet-700 transition shadow-lg inline-flex items-center gap-2">
+              <span>Nouă Evaluare</span>
+              <span>+</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* ═══════════ LISTĂ ISTORIC ═══════════ */}
+      {history.length === 0 ? (
+        <div class="bg-white dark:bg-neutral-800 p-8 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-neutral-700/50 text-center py-16">
+          <div class="w-16 h-16 bg-neutral-100 dark:bg-neutral-700/50 text-neutral-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+            📭
+          </div>
+          <h2 class="text-xl font-bold text-neutral-800 dark:text-neutral-200 mb-2">Niciun rezultat încă</h2>
+          <p class="text-neutral-500 mb-6">Nu ai finalizat nicio evaluare până în acest moment.</p>
+          <a href="/dashboard/chestionar" class="py-3 px-6 rounded-xl border border-neutral-300 dark:border-neutral-600 text-neutral-700 dark:text-neutral-300 font-bold hover:bg-neutral-100 dark:hover:bg-neutral-700 transition inline-block">
+            Începe un Chestionar Acum
+          </a>
+        </div>
+      ) : (
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {history.map((result) => {
+            const dateStr = new Date(result.createdAt).toLocaleDateString("ro-RO", {
+              day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+            });
+            const levelColor = result.score <= 2 ? "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800/50" 
+              : result.score <= 3.5 ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800/50" 
+              : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800/50";
+              
+            return (
+              <div class="bg-white dark:bg-neutral-800 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-neutral-700/50 flex flex-col overflow-hidden hover:shadow-lg transition-shadow group">
+                <div class="p-6 flex-grow">
+                  <div class="flex justify-between items-start mb-4">
+                    <div class={`px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider ${levelColor}`}>
+                      {result.level}
+                    </div>
+                    <div class="text-xs text-neutral-400 dark:text-neutral-500 font-medium">
+                      {dateStr}
+                    </div>
+                  </div>
+                  
+                  <h3 class="text-xl font-black text-neutral-800 dark:text-white mb-1">
+                    Scor: {result.score} <span class="text-neutral-400 text-sm font-medium">/ 100%</span>
+                  </h3>
+                  <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">
+                    Raport de audit HR și digitalizare generat automat pe baza răspunsurilor oferite.
+                  </p>
+                  
+                </div>
+                
+                <div class="px-6 py-4 border-t border-neutral-100 dark:border-neutral-700/50 bg-neutral-50 dark:bg-neutral-800/50">
+                  <a href={`/dashboard/rezultate?id=${result.id}`} class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-bold text-sm hover:bg-neutral-50 dark:hover:bg-neutral-950 transition flex justify-center items-center gap-2 group-hover:border-violet-300 dark:group-hover:border-violet-700 group-hover:text-violet-700 dark:group-hover:text-violet-400">
+                    Vezi Raportul
+                    <span class="text-lg">→</span>
+                  </a>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+    </div>
+  </div>
+</MainLayout>

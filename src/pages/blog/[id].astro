@@ -1,0 +1,101 @@
+---
+// src/pages/blog/[id].astro
+export const prerender = false; // Randare dinamică pe server pentru citire din SQLite
+
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+import { isAdminRole } from "@/lib/permissions";
+
+// 1. Preluăm ID-ul articolului din URL-ul paginii
+const { id } = Astro.params;
+
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isAdmin = false;
+
+if (sessionToken) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: { include: { role: true } } }
+    });
+    if (session?.user?.role && isAdminRole(session.user.role.name)) isAdmin = true;
+  } catch(e) {}
+}
+
+let post = null;
+
+if (id) {
+  try {
+    // Folosim o interogare SQL directă ca să ocolim orice blocaj de cache Prisma
+    const results = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "BlogPost" WHERE id = ? LIMIT 1`,
+      id
+    );
+    
+    if (Array.isArray(results) && results.length > 0) {
+      post = results[0];
+    }
+  } catch (error) {
+    console.error("Eroare la citirea articolului din SQLite:", error);
+  }
+}
+
+// 2. Dacă articolul nu există sub acest ID, îl trimitem înapoi la blog
+if (!post) {
+  return Astro.redirect("/blog");
+}
+---
+
+<MainLayout title={`${post.title} | VreauDigital`}>
+  <section class="mx-auto max-w-3xl px-4 pt-6 pb-12 sm:px-6 lg:px-8">
+    {/* Butoane Acțiuni */}
+    <div class="mb-6 flex items-center justify-between">
+      <a
+        href="/blog"
+        class="inline-flex items-center gap-x-1.5 text-sm font-medium text-violet-500 hover:text-violet-400 dark:text-violet-400 dark:hover:text-violet-300 no-underline group"
+      >
+        <svg class="w-4 h-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+        </svg>
+        Înapoi la toate articolele
+      </a>
+      {isAdmin && (
+        <a href={`/blog/editeaza/${post.id}`} class="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-xl bg-violet-100 text-violet-800 hover:bg-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:hover:bg-violet-900/50 transition">
+          ✏️ Editează Articolul
+        </a>
+      )}
+    </div>
+
+    {/* Metadata (Tag-uri și Dată) */}
+    <div class="flex flex-wrap items-center gap-2 mb-4">
+      {post.tags && post.tags.split(',').map((tag: string) => (
+        <span class="inline-flex items-center py-1 px-2.5 rounded-md text-xs font-semibold bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400">
+          {tag.trim()}
+        </span>
+      ))}
+      <span class="text-xs text-neutral-400 dark:text-neutral-500 ml-2">
+        Publicat pe {new Date(post.createdAt).toLocaleDateString('ro-RO')} la {new Date(post.createdAt).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
+      </span>
+    </div>
+
+    {/* Titlul Principal */}
+    <h1 class="text-3xl font-bold tracking-tight text-neutral-800 md:text-4xl lg:text-5xl dark:text-neutral-200 mb-6 leading-tight">
+      {post.title}
+    </h1>
+
+    {/* Imaginea Reprezentativă */}
+    <div class="mb-8 overflow-hidden rounded-2xl shadow-xs border border-neutral-200 dark:border-neutral-700">
+      <img
+        class="w-full h-auto object-cover aspect-video max-h-[450px]"
+        src={post.image || "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=800"}
+        alt={post.title}
+      />
+    </div>
+
+    {/* Conținutul Articolului */}
+    <div class="prose prose-neutral dark:prose-invert max-w-none text-neutral-700 dark:text-neutral-300 space-y-6 leading-relaxed text-base md:text-lg whitespace-pre-line">
+      {/* whitespace-pre-line păstrează automat paragrafele și rândurile noi introduse în textarea */}
+      {post.content}
+    </div>
+  </section>
+</MainLayout>

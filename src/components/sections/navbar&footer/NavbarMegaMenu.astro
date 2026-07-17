@@ -1,0 +1,49 @@
+---
+// src/components/sections/navbar&footer/NavbarMegaMenu.astro
+export const prerender = false;
+
+const services = [
+  {
+    title: "Audit & Consultanță",
+    description: "Evaluarea maturității digitale și maparea proceselor pentru transformare eficientă.",
+    url: "/services#audit",
+    icon: "📊"
+  },
+  {
+    title: "Dezvoltare Web & Platforme",
+    description: "Aplicații ultra-rapide construite modern cu Astro, Next.js și baze de date securizate.",
+    url: "/services#dezvoltare",
+    icon: "💻"
+  },
+  {
+    title: "Automatizări Economice",
+    description: "Eliminarea muncii manuale repetitive prin integrarea sistemelor inteligente în fluxul tău.",
+    url: "/services#automatizari",
+    icon: "⚡"
+  }
+];
+---
+
+<div class="hs-dropdown [--adaptive:none] [--strategy:static] md:[--strategy:absolute] md:[--adaptive:none]">
+  
+  <button id="hs-mega-menu-basic-drpdwn" type="button" class="flex items-center w-full text-neutral-600 hover:text-violet-500 font-medium dark:text-neutral-400 dark:hover:text-neutral-500 transition">
+    Servicii
+    <svg class="ml-1.5 h-4 w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"></path>
+    </svg>
+  </button>
+
+  <div class="hs-dropdown-menu transition-[opacity,margin] duration-[0.1ms] md:duration-[200ms] opacity-0 md:w-96 hidden z-50 bg-white border border-neutral-200 rounded-2xl p-4 shadow-xl dark:bg-neutral-800 dark:border-neutral-700" aria-labelledby="hs-mega-menu-basic-drpdwn">
+    <div class="flex flex-col gap-y-2">
+      {services.map(service => (
+        <a href={service.url} class="group flex gap-x-4 p-3 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-700 no-underline transition">
+          <span class="text-2xl mt-1">{service.icon}</span>
+          <div>
+            <p class="font-bold text-neutral-800 dark:text-neutral-200 group-hover:text-violet-600 transition">{service.title}</p>
+            <p class="text-sm text-neutral-600 dark:text-neutral-400">{service.description}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</div>

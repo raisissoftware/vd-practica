@@ -1,0 +1,104 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+// Configurare sursă de date SQLite pentru dezvoltare locală
+datasource db {
+  provider = "sqlite"
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  message   String
+  status    String
+  createdAt DateTime @default(now())
+  // no quizResult field here — this was added by mistake
+}
+
+model User {
+  id               String      @id @default(uuid())
+  email            String      @unique
+  phone            String?     @unique
+  passwordHash     String?
+  roleId           String
+  role             Role        @relation(fields: [roleId], references: [id])
+  sessions         Session[]
+  googleId         String?     @unique
+  twoFactorEnabled Boolean     @default(false)
+  twoFactorSecret  String?
+  posts            BlogPost[]
+  quizResults      QuizResult[] // one-to-many relationship
+}
+
+model Questionnaire {
+  id          String       @id @default(uuid())
+  title       String
+  description String
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  questions   Question[]
+  results     QuizResult[]
+}
+
+model Question {
+  id              String        @id @default(uuid())
+  questionnaireId String
+  module          String?       // Adăugat pentru a grupa întrebările (ex: HR Governance)
+  itemCode        String?       // Adăugat pentru referință (ex: HRG1)
+  weight          Float?        @default(1.0) // Adăugat pentru calculul scorului (dacă e nevoie la nivel de item)
+  text            String
+  type            String        @default("SINGLE_CHOICE")
+  options         Json
+  isCustom        Boolean       @default(false)
+  createdByUserId String?
+  questionnaire   Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+}
+
+model QuizResult {
+  id              String        @id @default(uuid())
+  userId          String?
+  questionnaireId String
+  score           Float
+  level           String
+  aiData          String
+  createdAt       DateTime      @default(now())
+  user            User?         @relation(fields: [userId], references: [id])
+  questionnaire   Questionnaire @relation(fields: [questionnaireId], references: [id])
+}
+
+// 5. Model pentru Sesiunile de Utilizator (Auth Token)
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 7. Model pentru Roluri Utilizatori (RBAC) - ADAUGAT
+model Role {
+  id    String @id @default(uuid())
+  name  String @unique // Ex: "ADMIN", "SUPER_ADMIN", "USER"
+  users User[]
+}
+
+model BlogPost {
+  id        String   @id @default(uuid())
+  title     String
+  slug      String   @unique // Pentru URL-uri curate, ex: /blog/servicii-digitalizare-suceava
+  content   String // Conținutul articolului (poate stoca și HTML/Markdown text)
+  image     String? // URL-ul imaginii reprezentative a articolului
+  tags      String? // Tag-uri separate prin virgulă (ex: "Digitalizare, Afaceri, Ghid")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Opțional: Legătură cu utilizatorul care l-a scris (Admin-ul)
+  authorId String?
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+}

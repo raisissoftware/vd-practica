@@ -1,0 +1,732 @@
+---
+// AiChatWidget.astro — Self-contained AI assistant chat widget
+// Included in MainLayout so it appears on every page.
+---
+
+<!-- Floating AI Chat Button -->
+<div id="ai-chat-widget">
+  <button id="ai-chat-toggle" aria-label="Deschide asistentul AI" title="Asistent AI">
+    <svg id="ai-icon-open" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27A7 7 0 0 1 14 23h-4a7 7 0 0 1-6.73-4H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+      <circle cx="9" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+      <circle cx="15" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+      <path d="M9 17c.85.63 1.88 1 3 1s2.15-.37 3-1"/>
+    </svg>
+    <svg id="ai-icon-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+    <span class="ai-chat-badge" id="ai-chat-badge">1</span>
+  </button>
+
+  <!-- Chat Box -->
+  <div id="ai-chat-box" class="ai-chat-hidden">
+    <!-- Header -->
+    <div class="ai-chat-header">
+      <div class="ai-chat-header-info">
+        <div class="ai-chat-avatar-header">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27A7 7 0 0 1 14 23h-4a7 7 0 0 1-6.73-4H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+            <circle cx="9" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+            <circle cx="15" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+            <path d="M9 17c.85.63 1.88 1 3 1s2.15-.37 3-1"/>
+          </svg>
+        </div>
+        <div>
+          <div class="ai-chat-header-name">Adi</div>
+          <div class="ai-chat-header-status">
+            <span class="ai-status-dot"></span>Online
+          </div>
+        </div>
+      </div>
+      <button id="ai-chat-close" aria-label="Închide chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Messages Area -->
+    <div class="ai-chat-messages" id="ai-chat-messages">
+      <!-- Messages injected by JS -->
+    </div>
+
+    <!-- Quick Actions (shown initially) -->
+    <div class="ai-chat-chips" id="ai-chat-chips">
+      <button class="ai-chip" data-question="Ce servicii oferiți?">🛠️ Servicii</button>
+      <button class="ai-chip" data-question="Cum funcționează chestionarul?">📋 Chestionar</button>
+      <button class="ai-chip" data-question="Cum vă pot contacta?">📞 Contact</button>
+      <button class="ai-chip" data-question="Ce pagini are site-ul?">🗺️ Navigare</button>
+    </div>
+
+    <!-- Input Area -->
+    <div class="ai-chat-input-area">
+      <input
+        type="text"
+        id="ai-chat-input"
+        placeholder="Scrie un mesaj..."
+        autocomplete="off"
+      />
+      <button id="ai-chat-send" aria-label="Trimite mesaj">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* ===== FLOATING BUTTON ===== */
+  #ai-chat-toggle {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 9999;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+    box-shadow:
+      0 4px 24px rgba(139, 92, 246, 0.45),
+      0 0 0 0 rgba(139, 92, 246, 0.4);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+    animation: ai-pulse 2.5s infinite;
+  }
+  #ai-chat-toggle:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 32px rgba(139, 92, 246, 0.55);
+    animation: none;
+  }
+  #ai-chat-toggle.ai-chat-active {
+    animation: none;
+    background: linear-gradient(135deg, #374151, #1f2937);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  @keyframes ai-pulse {
+    0%   { box-shadow: 0 4px 24px rgba(139,92,246,0.45), 0 0 0 0 rgba(139,92,246,0.4); }
+    70%  { box-shadow: 0 4px 24px rgba(139,92,246,0.45), 0 0 0 14px rgba(139,92,246,0); }
+    100% { box-shadow: 0 4px 24px rgba(139,92,246,0.45), 0 0 0 0 rgba(139,92,246,0); }
+  }
+
+  /* Notification badge */
+  .ai-chat-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+  .ai-chat-badge.ai-badge-hidden {
+    transform: scale(0);
+    opacity: 0;
+  }
+
+  /* ===== CHAT BOX ===== */
+  #ai-chat-box {
+    position: fixed;
+    bottom: 100px;
+    right: 28px;
+    z-index: 9998;
+    width: 380px;
+    max-height: 540px;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px) saturate(1.8);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow:
+      0 25px 60px rgba(0, 0, 0, 0.15),
+      0 8px 24px rgba(0, 0, 0, 0.08);
+    transform: translateY(20px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+  #ai-chat-box.ai-chat-visible {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #ai-chat-box.ai-chat-hidden {
+    transform: translateY(20px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Dark mode */
+  :global(.dark) #ai-chat-box {
+    background: rgba(23, 23, 23, 0.92);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow:
+      0 25px 60px rgba(0, 0, 0, 0.5),
+      0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  /* ===== HEADER ===== */
+  .ai-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .ai-chat-header-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ai-chat-avatar-header {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ai-chat-header-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .ai-chat-header-status {
+    font-size: 11px;
+    opacity: 0.85;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+  }
+  .ai-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    display: inline-block;
+    animation: ai-blink 2s infinite;
+  }
+  @keyframes ai-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  #ai-chat-close {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #fff;
+    transition: background 0.2s;
+  }
+  #ai-chat-close:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* ===== MESSAGES ===== */
+  .ai-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
+    max-height: 300px;
+    scroll-behavior: smooth;
+  }
+  .ai-chat-messages::-webkit-scrollbar {
+    width: 4px;
+  }
+  .ai-chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .ai-chat-messages::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.12);
+    border-radius: 4px;
+  }
+  :global(.dark) .ai-chat-messages::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+  }
+
+  /* Message bubbles */
+  .ai-msg {
+    display: flex;
+    gap: 8px;
+    animation: ai-msg-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes ai-msg-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .ai-msg-bot {
+    align-self: flex-start;
+    max-width: 85%;
+  }
+  .ai-msg-user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+    max-width: 85%;
+  }
+
+  .ai-msg-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  .ai-msg-user .ai-msg-avatar {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+  }
+
+  .ai-msg-bubble {
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #1f2937;
+    word-break: break-word;
+  }
+  .ai-msg-bot .ai-msg-bubble {
+    background: #f3f4f6;
+    border-bottom-left-radius: 4px;
+  }
+  .ai-msg-user .ai-msg-bubble {
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  :global(.dark) .ai-msg-bubble {
+    color: #e5e7eb;
+  }
+  :global(.dark) .ai-msg-bot .ai-msg-bubble {
+    background: #262626;
+  }
+
+  /* Typing indicator */
+  .ai-typing-dots {
+    display: flex;
+    gap: 4px;
+    padding: 12px 16px;
+  }
+  .ai-typing-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9ca3af;
+    animation: ai-typing 1.4s infinite;
+  }
+  .ai-typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .ai-typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes ai-typing {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-4px); }
+  }
+
+  /* ===== CHIPS ===== */
+  .ai-chat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 16px 12px;
+  }
+  .ai-chip {
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #374151;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .ai-chip:hover {
+    background: #8b5cf6;
+    color: #fff;
+    border-color: #8b5cf6;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(139,92,246,0.3);
+  }
+  :global(.dark) .ai-chip {
+    background: #262626;
+    border-color: #404040;
+    color: #d1d5db;
+  }
+  :global(.dark) .ai-chip:hover {
+    background: #8b5cf6;
+    color: #fff;
+    border-color: #8b5cf6;
+  }
+
+  /* ===== INPUT ===== */
+  .ai-chat-input-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid rgba(0,0,0,0.06);
+    flex-shrink: 0;
+  }
+  :global(.dark) .ai-chat-input-area {
+    border-top-color: rgba(255,255,255,0.06);
+  }
+
+  #ai-chat-input {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: 24px;
+    border: 1.5px solid #e5e7eb;
+    background: #f9fafb;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    color: #1f2937;
+  }
+  #ai-chat-input:focus {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px rgba(139,92,246,0.12);
+  }
+  #ai-chat-input::placeholder {
+    color: #9ca3af;
+  }
+  :global(.dark) #ai-chat-input {
+    background: #1a1a1a;
+    border-color: #404040;
+    color: #e5e7eb;
+  }
+  :global(.dark) #ai-chat-input:focus {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px rgba(139,92,246,0.2);
+  }
+
+  #ai-chat-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  #ai-chat-send:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 16px rgba(139,92,246,0.4);
+  }
+  #ai-chat-send:active {
+    transform: scale(0.95);
+  }
+
+  /* ===== MOBILE ===== */
+  @media (max-width: 480px) {
+    #ai-chat-box {
+      width: calc(100vw - 24px);
+      right: 12px;
+      bottom: 80px;
+      max-height: calc(100vh - 120px);
+      border-radius: 20px;
+    }
+    #ai-chat-toggle {
+      bottom: 16px;
+      right: 16px;
+      width: 54px;
+      height: 54px;
+    }
+  }
+
+  /* ===== LINK STYLES INSIDE BUBBLES ===== */
+  .ai-msg-bubble a {
+    color: #8b5cf6;
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  .ai-msg-user .ai-msg-bubble a {
+    color: #fff;
+    text-decoration: underline;
+  }
+</style>
+
+<script is:inline>
+(function() {
+  // ===== KNOWLEDGE BASE =====
+  const knowledge = [
+    {
+      keywords: ['servicii', 'oferiți', 'oferi', 'ce faceți', 'ce face', 'digitalizare', 'digital'],
+      answer: 'Oferim o gamă completă de servicii de digitalizare:\n\n🔹 <b>Audit de Maturitate HR</b> — evaluare structurată a proceselor tale de resurse umane\n🔹 <b>Chestionare Dinamice</b> — instrumente de colectare și analiză a datelor\n🔹 <b>Analiză cu AI</b> — recomandări inteligente bazate pe răspunsurile tale\n🔹 <b>Rapoarte Strategice</b> — planuri de acțiune personalizate\n\nPoți începe evaluarea <a href="/dashboard/chestionar">aici</a>!'
+    },
+    {
+      keywords: ['chestionar', 'quiz', 'evaluare', 'audit', 'funcționează', 'cum functioneaza'],
+      answer: 'Chestionarul nostru de audit HR funcționează în 3 pași simpli:\n\n<b>1.</b> Accesezi <a href="/dashboard/chestionar">pagina de chestionar</a>\n<b>2.</b> Răspunzi la întrebări despre procesele tale HR (guvernanță, recrutare, planificare)\n<b>3.</b> Primești un raport detaliat cu scoruri pe fiecare pilon + recomandări AI\n\nDurează aproximativ 10-15 minute și este complet gratuit! 🎯'
+    },
+    {
+      keywords: ['contact', 'telefon', 'email', 'mail', 'adresa', 'program', 'sunați', 'suna', 'contacta'],
+      answer: 'Ne poți contacta prin mai multe canale:\n\n📍 <b>Adresă:</b> Strada Universității, Nr. 13, Suceava\n📞 <b>Telefon:</b> +40 740 000 000 (și WhatsApp)\n📧 <b>Email:</b> contact@vreaudigitalizare.eu\n🕐 <b>Program:</b> Luni–Vineri, 09:00–18:00\n\nSau vizitează pagina <a href="/contact">Contact</a> pentru detalii și hartă! 🗺️'
+    },
+    {
+      keywords: ['pagini', 'navigare', 'meniu', 'site', 'secțiuni', 'naviga', 'unde', 'gasesc', 'găsesc'],
+      answer: 'Site-ul nostru are următoarele secțiuni principale:\n\n🏠 <a href="/">Acasă</a> — prezentare generală\n📊 <a href="/services">Servicii / Raport</a> — raportul tău de audit HR\n📋 <a href="/dashboard/chestionar">Chestionar</a> — completează evaluarea\n📝 <a href="/blog">Blog</a> — articole și noutăți\nℹ️ <a href="/about">Despre Noi</a> — misiunea și echipa noastră\n📞 <a href="/contact">Contact</a> — date de contact și locație'
+    },
+    {
+      keywords: ['preț', 'pret', 'cost', 'tarif', 'bani', 'plată', 'plata', 'gratuit', 'gratis', 'cât costă'],
+      answer: 'Evaluarea inițială prin chestionarul nostru de audit HR este <b>complet gratuită</b>! 🎉\n\nPentru servicii avansate de digitalizare și implementare, oferim planuri personalizate. Contactează-ne la <a href="/contact">pagina de contact</a> pentru o ofertă adaptată nevoilor tale.'
+    },
+    {
+      keywords: ['despre', 'cine', 'sunteți', 'echipa', 'companie', 'firma', 'vreau digital'],
+      answer: 'Suntem <b>VreauDigital</b> — partenerul tău de încredere în transformarea digitală! 🚀\n\nNe propunem să simplificăm tehnologia pentru companii, ajutându-le să:\n🔹 Automatizeze fluxuri de lucru\n🔹 Elimine birocrația\n🔹 Adopte soluții moderne de HR\n\nDescoperă mai multe pe pagina <a href="/about">Despre Noi</a>!'
+    },
+    {
+      keywords: ['raport', 'rezultat', 'rezultate', 'scor', 'punctaj', 'analiza'],
+      answer: 'După completarea chestionarului, vei primi un <b>raport detaliat</b> care include:\n\n📊 Scor general de maturitate HR (1-5)\n📈 Indicatori pe 3 piloni: Guvernanță, Workforce, Recrutare\n🤖 Recomandări AI personalizate\n📋 Plan de acțiune (Roadmap) cu priorități\n\nVezi raportul tău pe pagina <a href="/services">Servicii</a>!'
+    },
+    {
+      keywords: ['blog', 'articol', 'articole', 'noutăți', 'noutati', 'citesc', 'citește'],
+      answer: 'Pe <a href="/blog">pagina de Blog</a> publicăm regulat articole despre:\n\n📖 Tendințe în digitalizare\n🧠 Bune practici HR\n💡 Sfaturi de optimizare operațională\n📊 Studii de caz și analize\n\nÎți recomand să verifici periodic pentru conținut nou!'
+    },
+    {
+      keywords: ['cont', 'login', 'înregistr', 'inregistr', 'autentif', 'logare', 'conectare', 'google'],
+      answer: 'Te poți autentifica rapid folosind contul tău <b>Google</b>! 🔐\n\nApasă pe butonul de autentificare din meniul de navigare pentru a te conecta. Contul îți permite să salvezi progresul la chestionar și să accesezi rapoartele tale oricând.'
+    },
+    {
+      keywords: ['mulțumesc', 'mulțumiri', 'mersi', 'ms', 'multumesc', 'super', 'perfect', 'excelent', 'grozav'],
+      answer: 'Cu plăcere! 😊 Mă bucur că am putut ajuta. Dacă mai ai întrebări, sunt aici oricând! 🤖✨'
+    },
+    {
+      keywords: ['salut', 'buna', 'bună', 'hello', 'hey', 'hei', 'noroc', 'servus', 'salutare'],
+      answer: 'Salut! 👋 Bine ai venit pe VreauDigital!\n\nSunt <b>Adi</b>, asistentul tău digital. Cu ce te pot ajuta astăzi?\n\n💡 Poți să mă întrebi despre serviciile noastre, chestionar, sau cum să navighezi site-ul.'
+    },
+    {
+      keywords: ['ajutor', 'help', 'ajuta', 'poți', 'poti'],
+      answer: 'Sigur! Îți pot oferi ajutor cu:\n\n🛠️ Informații despre <b>serviciile</b> noastre\n📋 Cum funcționează <b>chestionarul</b> de audit HR\n🗺️ <b>Navigarea</b> pe site\n📞 Date de <b>contact</b>\n💰 Informații despre <b>prețuri</b>\nℹ️ Detalii <b>despre noi</b>\n\nÎntreabă-mă orice! 😊'
+    }
+  ];
+
+  const fallbackAnswer = 'Hmm, nu am un răspuns specific pentru asta, dar echipa noastră îți poate ajuta! 🤝\n\n📧 Scrie-ne la <a href="mailto:contact@vreaudigitalizare.eu">contact@vreaudigitalizare.eu</a>\n📞 Sau sună la <b>+40 740 000 000</b>\n\nPoți și vizita pagina <a href="/contact">Contact</a> pentru mai multe opțiuni.';
+
+  // ===== DOM ELEMENTS =====
+  const toggle = document.getElementById('ai-chat-toggle');
+  const chatBox = document.getElementById('ai-chat-box');
+  const closeBtn = document.getElementById('ai-chat-close');
+  const messagesEl = document.getElementById('ai-chat-messages');
+  const inputEl = document.getElementById('ai-chat-input');
+  const sendBtn = document.getElementById('ai-chat-send');
+  const chipsEl = document.getElementById('ai-chat-chips');
+  const badge = document.getElementById('ai-chat-badge');
+  const iconOpen = document.getElementById('ai-icon-open');
+  const iconClose = document.getElementById('ai-icon-close');
+
+  let isOpen = false;
+  let firstOpen = true;
+
+  // ===== TOGGLE =====
+  function openChat() {
+    isOpen = true;
+    chatBox.classList.remove('ai-chat-hidden');
+    chatBox.classList.add('ai-chat-visible');
+    toggle.classList.add('ai-chat-active');
+    iconOpen.style.display = 'none';
+    iconClose.style.display = 'block';
+    badge.classList.add('ai-badge-hidden');
+
+    if (firstOpen) {
+      firstOpen = false;
+      addBotMessage('Salut! 👋 Sunt <b>Adi</b>, asistentul tău digital de la VreauDigital.\n\nCum te pot ajuta astăzi? Alege una din opțiunile de mai jos sau scrie-mi direct!');
+    }
+
+    setTimeout(() => inputEl.focus(), 300);
+  }
+
+  function closeChat() {
+    isOpen = false;
+    chatBox.classList.remove('ai-chat-visible');
+    chatBox.classList.add('ai-chat-hidden');
+    toggle.classList.remove('ai-chat-active');
+    iconOpen.style.display = 'block';
+    iconClose.style.display = 'none';
+  }
+
+  toggle.addEventListener('click', () => {
+    if (isOpen) closeChat();
+    else openChat();
+  });
+  closeBtn.addEventListener('click', closeChat);
+
+  // Close on Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen) closeChat();
+  });
+
+  // ===== MESSAGES =====
+  function addBotMessage(html) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'ai-msg ai-msg-bot';
+    wrapper.innerHTML = `
+      <div class="ai-msg-avatar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27A7 7 0 0 1 14 23h-4a7 7 0 0 1-6.73-4H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+          <circle cx="9" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+          <circle cx="15" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+          <path d="M9 17c.85.63 1.88 1 3 1s2.15-.37 3-1"/>
+        </svg>
+      </div>
+      <div class="ai-msg-bubble">${html.replace(/\n/g, '<br>')}</div>
+    `;
+    messagesEl.appendChild(wrapper);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function addUserMessage(text) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'ai-msg ai-msg-user';
+    wrapper.innerHTML = `
+      <div class="ai-msg-avatar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </div>
+      <div class="ai-msg-bubble">${escapeHtml(text)}</div>
+    `;
+    messagesEl.appendChild(wrapper);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTypingIndicator() {
+    const el = document.createElement('div');
+    el.className = 'ai-msg ai-msg-bot';
+    el.id = 'ai-typing-indicator';
+    el.innerHTML = `
+      <div class="ai-msg-avatar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1.27A7 7 0 0 1 14 23h-4a7 7 0 0 1-6.73-4H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
+          <circle cx="9" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+          <circle cx="15" cy="13" r="1.25" fill="currentColor" stroke="none"/>
+          <path d="M9 17c.85.63 1.88 1 3 1s2.15-.37 3-1"/>
+        </svg>
+      </div>
+      <div class="ai-msg-bubble">
+        <div class="ai-typing-dots"><span></span><span></span><span></span></div>
+      </div>
+    `;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function removeTypingIndicator() {
+    const el = document.getElementById('ai-typing-indicator');
+    if (el) el.remove();
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  // ===== RESPONSE ENGINE =====
+  function findAnswer(userText) {
+    const normalized = userText.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // strip diacritics for matching
+      .replace(/[?!.,;:]/g, '');
+    
+    let bestMatch = null;
+    let bestScore = 0;
+
+    for (const entry of knowledge) {
+      let score = 0;
+      for (const kw of entry.keywords) {
+        const kwNorm = kw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (normalized.includes(kwNorm)) {
+          score += kwNorm.length; // longer keyword = more specific match
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = entry;
+      }
+    }
+
+    return bestScore > 0 ? bestMatch.answer : fallbackAnswer;
+  }
+
+  // ===== SEND MESSAGE =====
+  function handleSend(text) {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return;
+
+    addUserMessage(trimmed);
+    inputEl.value = '';
+
+    // Hide chips after first user interaction
+    if (chipsEl) chipsEl.style.display = 'none';
+
+    // Show typing, then respond
+    showTypingIndicator();
+    const delay = 600 + Math.random() * 800; // 600-1400ms
+    setTimeout(() => {
+      removeTypingIndicator();
+      const answer = findAnswer(trimmed);
+      addBotMessage(answer);
+    }, delay);
+  }
+
+  sendBtn.addEventListener('click', () => handleSend(inputEl.value));
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSend(inputEl.value);
+    }
+  });
+
+  // ===== CHIPS =====
+  chipsEl.querySelectorAll('.ai-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const question = chip.getAttribute('data-question');
+      handleSend(question);
+    });
+  });
+})();
+</script>

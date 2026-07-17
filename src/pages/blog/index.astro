@@ -1,0 +1,140 @@
+---
+// --- ZONA DE SERVER (FRONTMATTER) ---
+export const prerender = false;
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+import { isAdminRole } from "@/lib/permissions";
+
+// 1. Verificăm dacă vizitatorul este Admin logat
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isAdmin = false;
+
+if (sessionToken) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: { include: { role: true } } }
+    });
+    if (session?.user?.role && isAdminRole(session.user.role.name)) isAdmin = true;
+  } catch(e) {
+    console.error("Eroare verificare admin:", e);
+  }
+}
+
+// 2. LOGICĂ DE ȘTERGERE (Rulează doar dacă e cerere POST)
+if (Astro.request.method === "POST") {
+  if (!isAdmin) {
+    return new Response(JSON.stringify({ error: "Nu ai permisiuni." }), { status: 403 });
+  }
+
+  try {
+    const body = await Astro.request.json();
+    const { action, id } = body;
+
+    if (action === "delete" && id) {
+      await prisma.blogPost.delete({ where: { id: id } }).catch(() => {
+        return prisma.$executeRawUnsafe(`DELETE FROM "BlogPost" WHERE id = ?`, id);
+      });
+      return new Response(JSON.stringify({ succes: true }), { status: 200 });
+    }
+  } catch (error: any) {
+    console.error("Eroare la ștergerea din pagină:", error);
+    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+  }
+}
+
+// 3. Extragem articolele (se execută la fiecare pagină)
+let posts: any[] = [];
+try {
+  posts = await prisma.blogPost.findMany({
+    orderBy: { createdAt: "desc" }
+  });
+} catch (error) {
+  console.error("Eroare la citirea articolelor:", error);
+}
+---
+
+<MainLayout title="Blog | VreauDigital">
+  <section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10 lg:mb-14 border-b border-neutral-200 dark:border-neutral-700 pb-6">
+      <div class="max-w-2xl text-left">
+        <h2 class="text-2xl font-bold md:text-4xl dark:text-white">Insights pentru Digitalizarea Afacerii Tale</h2>
+      </div>
+      {isAdmin && (
+        <a href="/blog/nou" class="py-3 px-5 bg-violet-500 text-white rounded-xl font-semibold text-sm hover:bg-violet-600">
+          ➕ Adaugă Articol Nou
+        </a>
+      )}
+    </div>
+
+    {posts.length > 0 ? (
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {posts.map((post: any) => (
+          <div class="group flex flex-col h-full border border-neutral-200 rounded-xl p-5 dark:border-neutral-700 relative bg-white dark:bg-neutral-800 shadow-xs transition hover:shadow-md">
+            <a href={`/blog/${post.id}`} class="block grow no-underline">
+              <div class="aspect-w-16 aspect-h-11 overflow-hidden rounded-xl">
+                <img 
+                  class="w-full object-cover rounded-xl aspect-video group-hover:scale-102 transition duration-300" 
+                  src={post.image || "https://images.unsplash.com/photo-1460925895917-afdab827c52f"} 
+                  alt={post.title} 
+                />
+              </div>
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  {post.tags?.split(',').map((tag: string) => (
+                    <span class="inline-flex items-center py-0.5 px-2 rounded-md text-xs font-medium bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400 mr-1.5">{tag.trim()}</span>
+                  ))}
+                </div>
+                <span class="text-xs text-neutral-400 dark:text-neutral-500 font-medium">
+                  {new Date(post.createdAt).toLocaleDateString('ro-RO')} • {new Date(post.createdAt).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              <h3 class="mt-4 text-xl font-semibold text-neutral-800 dark:text-neutral-300 group-hover:text-violet-500 transition">{post.title}</h3>
+              <p class="mt-3 text-neutral-600 dark:text-neutral-400 line-clamp-3 text-sm leading-relaxed">{post.content}</p>
+            </a>
+            
+            {isAdmin && (
+              <div class="mt-5 pt-4 border-t border-neutral-100 dark:border-neutral-700 flex justify-between items-center gap-x-2">
+                <span class="text-[10px] text-neutral-400 font-mono hidden sm:inline">ID: {String(post.id).substring(0,8)}</span>
+                <div class="flex items-center gap-x-2 w-full sm:w-auto justify-end">
+                  <a href={`/blog/editeaza/${post.id}`} class="py-1 px-3 inline-flex items-center gap-x-1 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-800 hover:bg-neutral-100 no-underline transition shadow-2xs">✏️ Editează</a>
+                  <button class="delete-post-btn py-1 px-3 inline-flex items-center gap-x-1 text-xs font-medium rounded-lg border border-red-200 bg-red-50 text-red-800 hover:bg-red-100 cursor-pointer transition shadow-2xs" data-id={post.id}>❌ Șterge</button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div class="text-center py-12">
+        <p class="text-neutral-500 dark:text-neutral-400">Nu a fost găsit niciun articol.</p>
+      </div>
+    )}
+  </section>
+</MainLayout>
+
+<script>
+  const deleteButtons = document.querySelectorAll('.delete-post-btn');
+  deleteButtons.forEach(button => {
+    button.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const id = button.getAttribute('data-id');
+      if (!id) return;
+      
+      if (confirm("Ești sigură că vrei să ștergi definitiv acest articol?")) {
+        const response = await fetch(window.location.pathname, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', id })
+        });
+        
+        if (response.ok) {
+          window.location.reload();
+        } else {
+          alert("Eroare la ștergere.");
+        }
+      }
+    });
+  });
+</script>

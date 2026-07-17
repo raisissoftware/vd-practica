@@ -1,0 +1,143 @@
+---
+export const prerender = false;
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+
+const isQuizCompleted = Astro.cookies.get("quiz_completed")?.value === "true";
+const lastResultId = Astro.cookies.get("last_result_id")?.value;
+
+let aiDataParsed = null;
+let resultRecord = null;
+
+if (isQuizCompleted && lastResultId) {
+  try {
+    resultRecord = await prisma.quizResult.findUnique({ where: { id: lastResultId } });
+    if (resultRecord && resultRecord.aiData) {
+      // Aici transformăm string-ul din DB în obiectul tău cu scoruri
+      aiDataParsed = typeof resultRecord.aiData === "string" ? JSON.parse(resultRecord.aiData) : resultRecord.aiData;
+    }
+  } catch (err) { console.error("Eroare la parsarea datelor:", err); }
+}
+
+// AICI ESTE MAGIA: Extragem dinamic datele (dacă AI-ul le-a trimis)
+// Folosim "|| 0" pentru a preveni erori dacă AI-ul a omis un câmp
+const labels = ['Guvernanță', 'Workforce', 'Recrutare'];
+const values = aiDataParsed ? [
+  (aiDataParsed.governanceScore || 0) / 20, 
+  (aiDataParsed.workforcePlanningScore || 0) / 20, 
+  (aiDataParsed.recruitmentScore || 0) / 20
+] : [0,0,0];
+---
+
+<MainLayout title="Raport Audit HR | VreauDigital">
+  <div class="max-w-7xl mx-auto py-12 px-6">
+
+    {!isQuizCompleted ? (
+      <div class="text-center py-20 bg-neutral-50 rounded-[3rem] border border-neutral-200">
+        <h1 class="text-4xl font-black mb-4">Raportul tău este în așteptare</h1>
+        <p class="text-neutral-600 mb-8">Completează evaluarea pentru a genera automat planul tău strategic de HR.</p>
+        <a href="/dashboard/chestionar" class="bg-black text-white py-4 px-10 rounded-2xl font-bold hover:bg-neutral-800 transition">Start Audit</a>
+      </div>
+    ) : (
+      <div class="space-y-8 animate-in fade-in duration-700">
+        
+        {/* HEADER EXECUTIV */}
+        <div class="bg-neutral-900 p-10 rounded-[2rem] text-white flex justify-between items-end">
+           <div>
+             <h1 class="text-4xl font-black">Audit de Maturitate HR</h1>
+             <p class="text-neutral-400 mt-2 font-medium">Analiză complexă structurată pe 4 piloni strategici</p>
+           </div>
+           <div class="text-right">
+             <div class="text-xs uppercase text-neutral-500 font-bold tracking-widest">Scor General</div>
+             <div class="text-5xl font-black text-violet-500">{resultRecord?.score || 0} <span class="text-2xl text-white">/ 5</span></div>
+           </div>
+        </div>
+
+        {/* GRID PRINCIPAL */}
+        <div class="grid lg:grid-cols-3 gap-8">
+          
+          {/* STÂNGA: Vizualizare */}
+          <div class="space-y-8">
+            <div class="bg-white p-8 rounded-3xl border shadow-sm">
+              <h3 class="font-bold text-lg mb-6">Indicatori de Performanță</h3>
+              <canvas id="radarChart"></canvas>
+            </div>
+            
+            <div class="bg-white p-8 rounded-3xl border shadow-sm">
+               <h3 class="font-bold mb-4">Benchmark Industrie</h3>
+               <div class="space-y-4">
+                 {labels.map((l, i) => (
+                   <div>
+                     <div class="flex justify-between text-xs font-bold mb-1"><span>{l}</span><span>{values[i]*20}%</span></div>
+                     <div class="w-full bg-neutral-100 h-2 rounded-full overflow-hidden">
+                       <div class="bg-violet-500 h-full" style={`width: ${values[i]*20}%`}></div>
+                     </div>
+                   </div>
+                 ))}
+               </div>
+            </div>
+          </div>
+
+          {/* DREAPTA: Analiză și Plan */}
+          <div class="lg:col-span-2 space-y-8">
+             
+             {/* ANALIZĂ DETALIATĂ */}
+             <div class="bg-white p-8 rounded-3xl border shadow-sm">
+                <h2 class="text-2xl font-black mb-6">Interpretare Strategică</h2>
+                <div class="prose max-w-none text-neutral-700">
+                   {aiDataParsed?.aiRecommendations || "Datele sunt în curs de procesare..."}
+                </div>
+             </div>
+
+             {/* MATRICEA DE ACȚIUNE (Tabel) */}
+             <div class="bg-white p-8 rounded-3xl border shadow-sm">
+               <h2 class="text-2xl font-black mb-6">Plan de Acțiune (Roadmap)</h2>
+               <table class="w-full">
+                 <thead>
+                   <tr class="text-left text-xs text-neutral-400 uppercase tracking-widest border-b">
+                     <th class="pb-4">Inițiativă</th>
+                     <th class="pb-4">Prioritate</th>
+                     <th class="pb-4">Impact</th>
+                   </tr>
+                 </thead>
+                 <tbody class="text-sm">
+                   {[
+                     { name: "Digitalizarea recrutării", prio: "Ridicat", imp: "Major" },
+                     { name: "Sistem de guvernanță", prio: "Mediu", imp: "Ridicat" },
+                     { name: "Instruire echipă HR", prio: "Scăzut", imp: "Mediu" }
+                   ].map(row => (
+                     <tr class="border-b last:border-0">
+                       <td class="py-4 font-bold">{row.name}</td>
+                       <td class="py-4 text-violet-600">{row.prio}</td>
+                       <td class="py-4 text-emerald-600">{row.imp}</td>
+                     </tr>
+                   ))}
+                 </tbody>
+               </table>
+             </div>
+          </div>
+        </div>
+
+      </div>
+    )}
+  </div>
+
+  <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {isQuizCompleted && (
+    <script is:inline define:vars={{ labels, values }}>
+      new Chart(document.getElementById('radarChart'), {
+        type: 'radar',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: 'rgba(139, 92, 246, 0.2)',
+            borderColor: '#8b5cf6',
+            borderWidth: 2
+          }]
+        },
+        options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
+      });
+    </script>
+  )}
+</MainLayout>

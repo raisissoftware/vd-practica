@@ -1,0 +1,114 @@
+---
+// 1. Imports
+import Meta from '@components/Meta.astro';
+import Navbar from '@components/sections/navbar&footer/Navbar.astro';
+import FooterSection from '@components/sections/navbar&footer/FooterSection.astro';
+import AiChatWidget from '@components/ui/AiChatWidget.astro';
+import LoginModal from '@components/ui/forms/LoginModal.astro';
+import RegisterModal from '@components/ui/forms/RegisterModal.astro';
+import { SITE } from '@data/constants';
+import '@styles/global.css';
+import { prisma } from "@/lib/prisma";
+
+// 2. Logic for Auth
+const token = Astro.cookies.get("auth_token")?.value;
+let user = null;
+
+if (token) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: token },
+      include: { user: true }
+    });
+    user = session?.user || null;
+  } catch (e) {
+    console.error("Eroare sesiune:", e);
+  }
+}
+
+// 3. Props
+const {
+  title = SITE.title,
+  meta,
+  structuredData,
+  lang = 'en',
+  customDescription = null,
+  customOgTitle = null,
+} = Astro.props;
+
+interface Props {
+  title?: string;
+  meta?: string;
+  structuredData?: object;
+  lang?: string;
+  customDescription?: string | null;
+  customOgTitle?: string | null;
+}
+---
+
+<html lang={lang} class="scrollbar-hide lenis lenis-smooth scroll-pt-16">
+  <head>
+    <Meta
+      meta={meta}
+      structuredData={structuredData}
+      customDescription={customDescription}
+      customOgTitle={customOgTitle}
+    />
+    <title>{title}</title>
+    <script is:inline>
+      if (
+        localStorage.getItem('hs_theme') === 'dark' ||
+        (!('hs_theme' in localStorage) &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches)
+      ) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    </script>
+    <script>
+      import '@scripts/lenisSmoothScroll.js';
+    </script>
+  </head>
+
+  <body
+    class="flex min-h-screen flex-col bg-violet-50 selection:bg-violet-300 selection:text-neutral-700 dark:bg-neutral-800"
+  >
+    <div class="mx-auto w-full max-w-(--breakpoint-2xl) grow px-4 sm:px-6 lg:px-8">
+      <!-- Transmitem utilizatorul către Navbar -->
+      <Navbar user={user} />
+      <main>
+        <slot />
+      </main>
+    </div>
+    <FooterSection />
+    <AiChatWidget />
+    <LoginModal />
+    <RegisterModal />
+    
+    <script>
+      import 'preline';
+      const init = () =>
+        (
+          window as Window & { HSStaticMethods?: { autoInit?: () => void } }
+        ).HSStaticMethods?.autoInit?.();
+      if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', init);
+      else init();
+    </script>
+    <style>
+      .scrollbar-hide::-webkit-scrollbar { display: none; }
+      .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+  </body>
+    <script>
+  // Re-inițializează Preline la fiecare navigare cu View Transitions
+  document.addEventListener('astro:page-load', () => {
+    // @ts-ignore
+    if (window.HSStaticMethods) {
+      // @ts-ignore
+      window.HSStaticMethods.autoInit();
+    }
+  });
+</script>
+</html>

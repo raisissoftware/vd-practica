@@ -1,0 +1,164 @@
+---
+// Import necessary components from their individual files
+import EmailInput from './input/EmailInput.astro';
+import PasswordInput from './input/PasswordInput.astro';
+import Checkbox from './input/Checkbox.astro';
+import AuthBtn from '@components/ui/buttons/AuthBtn.astro';
+
+// Variables for customization of the LoginModal Component
+const config = {
+  id: 'hs-toggle-between-modals-login-modal', // Modal IDENTIFIER
+  title: 'Sign in', // Main HEADING
+  subTitle: "Don't have an account yet?", // Sub-Heading TEXT
+  registerBtn: 'Sign up here', // Text for REGISTRATION BUTTON
+  registerBtnDataHS: '#hs-toggle-between-modals-register-modal', // TARGET LINK for registration button
+};
+---
+
+<div
+  id={config.id}
+  class="hs-overlay hs-overlay-backdrop-open:bg-neutral-900/90 absolute start-0 top-0 z-50 hidden h-full w-full"
+>
+  <div
+    class="hs-overlay-open:mt-7 hs-overlay-open:opacity-100 hs-overlay-open:duration-500 m-3 mt-0 opacity-0 transition-all ease-out sm:mx-auto sm:w-full sm:max-w-lg"
+  >
+    <div class="mx-auto w-full max-w-md p-6">
+      <div
+        class="mt-7 rounded-xl border border-neutral-200 bg-neutral-100 shadow-xs dark:border-neutral-700 dark:bg-neutral-800"
+      >
+        <div class="p-4 sm:p-7">
+          <div class="text-center">
+            <div
+              class="block text-2xl font-bold text-neutral-800 dark:text-neutral-200"
+              role="heading"
+              aria-level="1"
+              aria-label={config.title}
+            >
+              {config.title}
+            </div>
+            <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+              {config.subTitle}
+              <button
+                class="rounded-lg p-1 font-medium text-violet-500 decoration-2 ring-zinc-500 outline-hidden hover:underline focus-visible:ring-3 dark:text-violet-400 dark:ring-zinc-200 dark:focus:outline-hidden"
+                data-hs-overlay={config.registerBtnDataHS}
+              >
+                {config.registerBtn}
+              </button>
+            </p>
+          </div>
+          
+          <div class="mt-5">
+            {/* BUTONUL DE GOOGLE FUNCȚIONAL ȘI EXCLUSIV (Am scos GoogleBtn-ul vechi) */}
+            <a
+              href="/api/auth/login/google"
+              class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-xl border border-neutral-700 bg-neutral-800 text-white hover:bg-neutral-700 transition shadow-sm no-underline cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.58 14.99 1 12 1 7.35 1 3.37 3.65 1.39 7.5l3.86 3C6.18 7.64 8.84 5.04 12 5.04z"/>
+                <path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.59-.2-2.34H12v4.43h6.46c-.28 1.47-1.11 2.71-2.36 3.55l3.66 2.84c2.14-1.97 3.37-4.88 3.37-8.48z"/>
+                <path fill="#FBBC05" d="M5.25 14.5c-.25-.75-.39-1.55-.39-2.38s.14-1.63.39-2.38l-3.86-3C.54 8.41 0 10.15 0 12s.54 3.59 1.39 5.26l3.86-3.26z"/>
+                <path fill="#34A853" d="M12 23c3.24 0 5.97-1.07 7.96-2.91l-3.66-2.84c-1.01.68-2.31 1.09-4.3 1.09-3.16 0-5.82-2.6-6.75-5.46l-3.86 3C3.37 20.35 7.35 23 12 23z"/>
+              </svg>
+              Sign in with Google
+            </a>
+
+            <div
+              class="flex items-center py-3 text-xs text-neutral-400 uppercase before:me-6 before:flex-[1_1_0%] before:border-t before:border-neutral-200 after:ms-6 after:flex-[1_1_0%] after:border-t after:border-neutral-200 dark:text-neutral-500 dark:before:border-neutral-600 dark:after:border-neutral-600"
+            >
+              Or
+            </div>
+            
+            {/* Formularul clasic cu metodă POST explicită pentru a nu mai polua URL-ul cu ?email= */}
+            <form id="login-form" method="POST" action="/api/auth/login/local">
+              <div class="grid gap-y-4">
+                <EmailInput label="Email or Phone" type="text" id="login-email" errorId="login-email-error" />
+                <PasswordInput
+                  forgot={true}
+                  id="password"
+                  errorId="login-password-error"
+                  content="8+ characters required"
+                />
+                <Checkbox id="remember-me" label="Remember me" />
+                <div id="login-error" class="text-red-600 text-sm hidden"></div>
+                <AuthBtn title="Sign in" />
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Script pentru login si functionalitatea "Remember me"
+  document.addEventListener('DOMContentLoaded', () => {
+    const emailInput = document.getElementById('login-email') as HTMLInputElement;
+    const rememberCheckbox = document.getElementById('remember-me') as HTMLInputElement;
+    const loginForm = document.getElementById('login-form');
+    const errorDiv = document.getElementById('login-error');
+
+    // Încarcă email/telefon din localStorage
+    if (emailInput) {
+      const savedEmail = localStorage.getItem('rememberedEmail');
+      if (savedEmail) {
+        emailInput.value = savedEmail;
+        if (rememberCheckbox) rememberCheckbox.checked = true;
+      }
+    }
+
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitBtn = (e.target as HTMLFormElement).querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.setAttribute('disabled', 'true');
+        submitBtn.textContent = 'Signing in...';
+      }
+      
+      if (errorDiv) {
+        errorDiv.classList.add('hidden');
+      }
+
+      try {
+        const formData = new FormData(e.target as HTMLFormElement);
+        
+        // Gestionează funcția "Remember me"
+        if (rememberCheckbox && rememberCheckbox.checked) {
+          localStorage.setItem('rememberedEmail', emailInput.value);
+        } else {
+          localStorage.removeItem('rememberedEmail');
+        }
+
+        const response = await fetch('/api/auth/login/local', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (response.ok) {
+          window.location.reload();
+        } else {
+          const errorText = await response.text();
+          if (errorDiv) {
+            errorDiv.textContent = errorText || 'Invalid credentials';
+            errorDiv.classList.remove('hidden');
+          }
+          if (submitBtn) {
+            submitBtn.removeAttribute('disabled');
+            submitBtn.textContent = 'Sign in';
+          }
+        }
+      } catch (error) {
+        console.error("Login exception:", error);
+        if (errorDiv) {
+          errorDiv.textContent = 'An error occurred during sign in.';
+          errorDiv.classList.remove('hidden');
+        }
+        if (submitBtn) {
+          submitBtn.removeAttribute('disabled');
+          submitBtn.textContent = 'Sign in';
+        }
+      }
+    });
+  });
+</script>

@@ -1,0 +1,169 @@
+---
+// src/pages/blog/editeaza/[id].astro
+export const prerender = false;
+
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+import { isAdminRole } from "@/lib/permissions";
+import fs from "node:fs";
+import path from "node:path";
+
+const { id } = Astro.params;
+
+// 1. Securitate: Verificăm dacă ești ADMIN
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isAdmin = false;
+
+if (sessionToken) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: { include: { role: true } } }
+    });
+    if (session?.user?.role && isAdminRole(session.user.role.name)) isAdmin = true;
+  } catch(e){}
+}
+
+if (!isAdmin) {
+  return Astro.redirect("/");
+}
+
+let succesMessage = "";
+let errorMessage = "";
+let post: any = null;
+
+// 2. Extragem datele actuale ale articolului pentru a popula formularul
+if (id) {
+  try {
+    const results = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "BlogPost" WHERE id = ? LIMIT 1`,
+      id
+    );
+    if (Array.isArray(results) && results.length > 0) {
+      post = results[0];
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+if (!post) {
+  return Astro.redirect("/blog");
+}
+
+// 3. Procesarea modificării (Salvarea noilor date)
+if (Astro.request.method === "POST") {
+  try {
+    const formData = await Astro.request.formData();
+    const title = formData.get("title")?.toString().trim();
+    const content = formData.get("content")?.toString().trim();
+    const tags = formData.get("tags")?.toString().trim();
+    let imageUrl = formData.get("image")?.toString().trim();
+    const imageFile = formData.get("imageFile") as File;
+
+    if (imageFile && imageFile.size > 0) {
+      const arrayBuffer = await imageFile.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const ext = path.extname(imageFile.name) || '';
+      const fileName = `blog-${Date.now()}${ext}`;
+      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      
+      const uploadPath = path.join(uploadDir, fileName);
+      fs.writeFileSync(uploadPath, buffer);
+      
+      imageUrl = `/uploads/${fileName}`;
+    }
+
+    if (!title || !content) {
+      errorMessage = "Titlul și Conținutul sunt obligatorii!";
+    } else {
+      // Rulăm o comandă SQL brută de UPDATE pentru a modifica datele existente
+      await prisma.$executeRawUnsafe(
+        `UPDATE "BlogPost" SET title = ?, content = ?, tags = ?, image = ?, "updatedAt" = ? WHERE id = ?`,
+        title,
+        content,
+        tags || "Digitalizare",
+        imageUrl || post.image || "https://images.unsplash.com/photo-1460925895917-afdab827c52f",
+        new Date().toISOString(),
+        id
+      );
+
+      succesMessage = "Articolul a fost modificat cu succes!";
+      
+      // Re-împrospătăm datele locale pentru a afișa textul nou în formular
+      post.title = title;
+      post.content = content;
+      post.tags = tags;
+      post.image = imageUrl || post.image;
+    }
+  } catch (error: any) {
+    console.error(error);
+    errorMessage = `Eroare la actualizare: ${error.message}`;
+  }
+}
+---
+
+<MainLayout title={`Editează: ${post.title} | Admin`}>
+  <section class="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mb-6">
+      <a href="/blog" class="inline-flex items-center gap-x-1 text-sm font-medium text-violet-500 no-underline hover:text-violet-600">
+        ⬅️ Înapoi la Blog
+      </a>
+    </div>
+
+    <div class="mb-8 text-center">
+      <h1 class="text-3xl font-bold text-neutral-800 dark:text-neutral-200">✏️ Modifică Articol</h1>
+      <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-1">ID Articol: {id}</p>
+    </div>
+
+    {succesMessage && (
+      <div class="p-4 mb-6 text-sm text-green-800 bg-green-100 rounded-xl dark:bg-green-900/30 dark:text-green-400 font-bold">
+        ✅ {succesMessage} <a href="/blog" class="underline ml-2">Vezi modificările pe blog</a>
+      </div>
+    )}
+
+    {errorMessage && (
+      <div class="p-4 mb-6 text-sm text-red-800 bg-red-100 rounded-xl dark:bg-red-900/30 dark:text-red-400">
+        ❌ {errorMessage}
+      </div>
+    )}
+
+    <form method="POST" enctype="multipart/form-data" class="space-y-5 bg-white dark:bg-neutral-800 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-xs">
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Titlu Articol</label>
+        <input type="text" name="title" value={post.title} class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400 focus:outline-hidden focus:ring-1 focus:ring-violet-500" required />
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Imagine Articol (Alege un fișier sau introdu un URL)</label>
+        {post.image && (
+          <div class="mb-3">
+            <p class="text-xs text-neutral-500 mb-1">Imagine Curentă:</p>
+            <img src={post.image} alt="Imagine Curentă" class="h-20 object-cover rounded-md border border-neutral-200" />
+          </div>
+        )}
+        <div class="space-y-3">
+          <input type="file" name="imageFile" accept="image/*" class="block w-full text-sm text-gray-500 file:me-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-violet-500 file:text-white hover:file:bg-violet-600 file:disabled:opacity-50 file:disabled:pointer-events-none dark:text-neutral-400" />
+          <div class="flex items-center text-xs text-neutral-400 uppercase before:flex-1 before:border-t before:border-neutral-200 before:me-6 after:flex-1 after:border-t after:border-neutral-200 after:ms-6 dark:before:border-neutral-600 dark:after:border-neutral-600">
+            SAU
+          </div>
+          <input type="url" name="image" placeholder="URL Imagine Externă" value={post.image} class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400 focus:outline-hidden focus:ring-1 focus:ring-violet-500" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Tag-uri</label>
+        <input type="text" name="tags" value={post.tags} class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400 focus:outline-hidden focus:ring-1 focus:ring-violet-500" />
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Conținut</label>
+        <textarea name="content" rows="40" class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400 focus:outline-hidden focus:ring-1 focus:ring-violet-500 leading-relaxed min-h-[600px] resize-y" required>{post.content}</textarea>
+      </div>
+      <button type="submit" class="w-full py-3 px-4 font-semibold rounded-xl bg-violet-500 text-white hover:bg-violet-600 transition duration-200 cursor-pointer text-sm shadow-xs">
+        💾 Salvează Modificările
+      </button>
+    </form>
+  </section>
+</MainLayout>

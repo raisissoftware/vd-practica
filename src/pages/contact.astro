@@ -1,0 +1,105 @@
+---
+// src/pages/contact.astro
+export const prerender = false; // Set to false to allow dynamic session checking in the navbar
+
+import MainLayout from "@/layouts/MainLayout.astro";
+---
+
+<MainLayout title="Contact | VreauDigital">
+  <section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+    <div class="max-w-2xl mb-10 lg:mb-14">
+      <h1 class="text-3xl font-bold md:text-4xl md:leading-tight dark:text-white text-neutral-800">
+        Hai să intrăm în legătură 🤝
+      </h1>
+      <p class="mt-2 text-neutral-600 dark:text-neutral-400 text-lg">
+        Ai întrebări despre procesul de digitalizare sau vrei să programăm o ședință de analiză economică? Ne găsești direct aici:
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+      
+      <div class="space-y-6">
+        
+        <div class="flex gap-x-5 p-5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-2xs">
+          <div class="grow-0 text-violet-500 dark:text-violet-400 mt-1">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-neutral-800 dark:text-neutral-200 text-lg">Adresă Sediu</h3>
+            <p class="mt-1 text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed">
+              Strada Universității, Nr. 13,<br />
+              Suceava, România
+            </p>
+          </div>
+        </div>
+
+        <div class="flex gap-x-5 p-5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-2xs">
+          <div class="grow-0 text-violet-500 dark:text-violet-400 mt-1">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-neutral-800 dark:text-neutral-200 text-lg">Număr de Telefon</h3>
+            <p class="mt-1 text-sm">
+              <a href="tel:+40740000000" class="text-neutral-600 dark:text-neutral-400 hover:text-violet-500 dark:hover:text-violet-400 font-medium no-underline transition">
+                +40 740 000 000
+              </a>
+            </p>
+            <p class="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Disponibil pentru apeluri și WhatsApp</p>
+          </div>
+        </div>
+
+        <div class="flex gap-x-5 p-5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-2xs">
+          <div class="grow-0 text-violet-500 dark:text-violet-400 mt-1">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-neutral-800 dark:text-neutral-200 text-lg">Suport Electronic</h3>
+            <p class="mt-1 text-sm">
+              <a href="mailto:contact@vreaudigitalizare.eu" class="text-neutral-600 dark:text-neutral-400 hover:text-violet-500 dark:hover:text-violet-400 font-medium no-underline transition">
+                contact@vreaudigitalizare.eu
+              </a>
+            </p>
+            <p class="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Răspundem în maximum 24 de ore în zilele lucrătoare.</p>
+          </div>
+        </div>
+
+        <div class="flex gap-x-5 p-5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-2xs">
+          <div class="grow-0 text-violet-500 dark:text-violet-400 mt-1">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-neutral-800 dark:text-neutral-200 text-lg">Program de Lucru</h3>
+            <p class="mt-1 text-neutral-600 dark:text-neutral-400 text-sm leading-relaxed">
+              Luni – Vineri: <span class="font-semibold text-neutral-700 dark:text-neutral-300">09:00 - 18:00</span><br />
+              Sâmbătă – Duminică: <span class="text-neutral-400">Închis</span>
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="w-full h-full min-h-[350px] lg:min-h-[480px] rounded-3xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-sm bg-neutral-100 dark:bg-neutral-900">
+        <iframe 
+          src="https://maps.google.com/maps?q=Strada%20Universit%C4%83%C8%9Bii,%20Nr.%2013,%20Suceava,%20Rom%C3%A2nia&t=&z=15&ie=UTF8&iwloc=&output=embed" 
+          width="100%" 
+          height="100%" 
+          style="border:0; min-height: 450px;" 
+          allowfullscreen="" 
+          loading="lazy" 
+          referrerpolicy="no-referrer-when-downgrade"
+          class="grayscale dark:invert-[0.9] dark:hue-rotate-180 contrast-120 opacity-90 hover:opacity-100 transition duration-300"
+        ></iframe>
+      </div>
+
+    </div>
+  </section>
+</MainLayout>

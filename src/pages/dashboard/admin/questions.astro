@@ -1,0 +1,281 @@
+---
+export const prerender = false;
+
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+
+// Fetch all questions
+let questions = [];
+let errorMessage = null;
+
+try {
+  questions = await prisma.question.findMany({
+    orderBy: [
+      { module: 'asc' },
+      { text: 'asc' }
+    ]
+  });
+} catch (error: any) {
+  errorMessage = error.message;
+}
+
+// Group questions by module for UI display
+const groupedQuestions: Record<string, any[]> = {};
+questions.forEach((q) => {
+  const mod = q.module || "Fără Modul";
+  if (!groupedQuestions[mod]) {
+    groupedQuestions[mod] = [];
+  }
+  groupedQuestions[mod].push(q);
+});
+
+const modules = Object.keys(groupedQuestions).sort();
+---
+
+<MainLayout title="Panou Administrator - Editare Întrebări">
+  <div class="max-w-6xl mx-auto my-12 space-y-8 px-4">
+    
+    <div class="flex items-center justify-between mb-8 border-b border-gray-200 dark:border-gray-800 pb-5">
+      <div>
+        <h1 class="text-3xl font-bold text-slate-800 dark:text-white">Admin: Gestionare Întrebări</h1>
+        <p class="text-slate-500 mt-2">Aici poți edita, muta și actualiza toate întrebările din aplicație.</p>
+      </div>
+      <div class="text-sm px-4 py-2 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded-lg font-bold">
+        Total: {questions.length} întrebări
+      </div>
+    </div>
+
+    {errorMessage && (
+      <div class="p-4 bg-red-100 text-red-800 rounded-lg border border-red-200">
+        Eroare la încărcarea întrebărilor: {errorMessage}
+      </div>
+    )}
+
+    {!errorMessage && modules.map((mod) => (
+      <div class="mb-10">
+        <h2 class="text-xl font-bold text-slate-700 dark:text-slate-200 mb-4 bg-slate-100 dark:bg-slate-800 p-3 rounded-lg flex items-center justify-between">
+          <span>{mod}</span>
+          <span class="text-sm bg-slate-200 dark:bg-slate-700 px-3 py-1 rounded-full">{groupedQuestions[mod].length} întrebări</span>
+        </h2>
+        
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {groupedQuestions[mod].map((q) => {
+            let parsedOptions = [];
+            if (Array.isArray(q.options)) {
+              parsedOptions = q.options;
+            } else if (typeof q.options === 'string') {
+              try { parsedOptions = JSON.parse(q.options); } catch(e) {}
+            }
+
+            return (
+              <div class="p-5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-sm relative group hover:shadow-md transition">
+                {q.isCustom && (
+                  <span class="absolute top-0 right-0 -mt-2 -mr-2 bg-purple-100 text-purple-800 text-[10px] px-2 py-1 rounded-full border border-purple-200 font-bold z-10">
+                    Custom
+                  </span>
+                )}
+                <div class="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3 line-clamp-3 h-16" title={q.text}>
+                  {q.text}
+                </div>
+                
+                <div class="flex flex-col gap-1 mb-4 h-24 overflow-hidden text-xs text-slate-500 dark:text-slate-400 opacity-80">
+                  {parsedOptions.slice(0, 3).map((opt: string) => (
+                    <div class="truncate">• {opt}</div>
+                  ))}
+                  {parsedOptions.length > 3 && <div class="italic">... + {parsedOptions.length - 3} opțiuni</div>}
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between gap-2">
+                  <button 
+                    class="edit-btn flex-1 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 py-2 rounded-lg text-sm font-bold transition"
+                    data-id={q.id}
+                    data-text={q.text}
+                    data-module={q.module || ""}
+                    data-iscustom={q.isCustom ? "true" : "false"}
+                    data-options={JSON.stringify(parsedOptions)}
+                  >
+                    Editează
+                  </button>
+                  <button 
+                    class="delete-btn bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40 px-3 rounded-lg text-sm transition"
+                    data-id={q.id}
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+
+  </div>
+
+  {/* MODAL DE EDITARE */}
+  <div id="edit-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 transform scale-95 transition-transform duration-300" id="edit-modal-content">
+      <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50">
+        <h3 class="text-xl font-bold text-slate-800 dark:text-white">Editează Întrebarea</h3>
+        <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition text-2xl leading-none">&times;</button>
+      </div>
+      
+      <div class="p-6 overflow-y-auto space-y-6">
+        <input type="hidden" id="edit-id" />
+        
+        <div>
+          <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Textul întrebării</label>
+          <textarea id="edit-text" rows="3" class="w-full rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-slate-950 dark:border-slate-700 dark:text-white p-3"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Modul</label>
+            <input type="text" id="edit-module" class="w-full rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-slate-950 dark:border-slate-700 dark:text-white p-3" />
+          </div>
+          <div class="flex items-end pb-3">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="edit-iscustom" class="rounded text-purple-600 focus:ring-purple-500 w-5 h-5 bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+              <span class="text-sm font-bold text-slate-700 dark:text-slate-300">Marcată ca "Personalizată"</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Opțiuni de Răspuns (câte una pe rând)</label>
+          <p class="text-xs text-slate-500 mb-3">Linie nouă pentru fiecare opțiune. De obicei 5 opțiuni (1-5).</p>
+          <textarea id="edit-options" rows="6" class="w-full font-mono text-sm rounded-xl border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-slate-950 dark:border-slate-700 dark:text-white p-3"></textarea>
+        </div>
+      </div>
+
+      <div class="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-end gap-3">
+        <button type="button" id="cancel-btn" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition">Anulează</button>
+        <button type="button" id="save-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-md shadow-blue-500/20 transition flex items-center gap-2">
+          <span>Salvează Modificările</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</MainLayout>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('edit-modal');
+    const modalContent = document.getElementById('edit-modal-content');
+    
+    const closeBtn = document.getElementById('close-modal-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const saveBtn = document.getElementById('save-btn');
+    
+    const idInput = document.getElementById('edit-id') as HTMLInputElement;
+    const textInput = document.getElementById('edit-text') as HTMLTextAreaElement;
+    const moduleInput = document.getElementById('edit-module') as HTMLInputElement;
+    const isCustomInput = document.getElementById('edit-iscustom') as HTMLInputElement;
+    const optionsInput = document.getElementById('edit-options') as HTMLTextAreaElement;
+
+    function openModal() {
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+      setTimeout(() => {
+        modalContent?.classList.remove('scale-95');
+        modalContent?.classList.add('scale-100');
+      }, 10);
+    }
+
+    function closeModal() {
+      modalContent?.classList.remove('scale-100');
+      modalContent?.classList.add('scale-95');
+      setTimeout(() => {
+        modal?.classList.add('hidden');
+        modal?.classList.remove('flex');
+      }, 200);
+    }
+
+    closeBtn?.addEventListener('click', closeModal);
+    cancelBtn?.addEventListener('click', closeModal);
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    // Handle Edit Buttons
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const target = e.currentTarget as HTMLButtonElement;
+        idInput.value = target.getAttribute('data-id') || '';
+        textInput.value = target.getAttribute('data-text') || '';
+        moduleInput.value = target.getAttribute('data-module') || '';
+        isCustomInput.checked = target.getAttribute('data-iscustom') === 'true';
+        
+        try {
+          const opts = JSON.parse(target.getAttribute('data-options') || '[]');
+          optionsInput.value = opts.join('\n');
+        } catch (err) {
+          optionsInput.value = '';
+        }
+        
+        openModal();
+      });
+    });
+
+    // Handle Save
+    saveBtn?.addEventListener('click', async () => {
+      const id = idInput.value;
+      const text = textInput.value;
+      const module = moduleInput.value;
+      const isCustom = isCustomInput.checked;
+      const options = optionsInput.value.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+
+      const payload = { id, text, module, options, isCustom };
+      
+      const originalText = saveBtn.innerText;
+      saveBtn.innerText = "Se salvează...";
+      (saveBtn as HTMLButtonElement).disabled = true;
+
+      try {
+        const res = await fetch('/api/admin/questions', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          const error = await res.json();
+          alert('Eroare: ' + error.error);
+        }
+      } catch (err) {
+        alert('Eroare de rețea.');
+      } finally {
+        saveBtn.innerText = originalText;
+        (saveBtn as HTMLButtonElement).disabled = false;
+      }
+    });
+
+    // Handle Delete Buttons
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const target = e.currentTarget as HTMLButtonElement;
+        const id = target.getAttribute('data-id');
+        
+        if (confirm('Ești sigur că vrei să ștergi DEFINITIV această întrebare? Acțiunea este ireversibilă.')) {
+          target.innerText = '⏳';
+          try {
+            const res = await fetch(`/api/admin/questions?id=${id}`, { method: 'DELETE' });
+            if (res.ok) {
+              window.location.reload();
+            } else {
+              const error = await res.json();
+              alert('Eroare: ' + error.error);
+              target.innerText = '🗑️';
+            }
+          } catch (err) {
+            alert('Eroare de rețea.');
+            target.innerText = '🗑️';
+          }
+        }
+      });
+    });
+
+  });
+</script>

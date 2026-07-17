@@ -1,0 +1,70 @@
+---
+// src/pages/index.astro
+import MainLayout from "@/layouts/MainLayout.astro";
+import HeroSection from "@/components/sections/landing/HeroSection.astro";
+import FeaturesGeneral from "@/components/sections/features/FeaturesGeneral.astro";
+import FeaturesNavs from "@/components/sections/features/FeaturesNavs.astro";
+import FAQ from "@/components/sections/misc/FAQ.astro";
+
+export const prerender = false;
+import { prisma } from "@/lib/prisma";
+
+import features from "@/data_files/features.json";
+import faqs from "@/data_files/faqs.json";
+
+
+// Pentru secțiunea FeaturesNavs (inline data)
+const tabs = [
+  {
+    heading: "Chestionare 360 & Feedback",
+    content: "Alege din șabloanele predefinite sau creează propriul formular pentru a analiza performanța echipei tale în detaliu.",
+    svg: "dashboard",
+    src: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop",
+    alt: "Imagine cu dashboard HR",
+    first: true
+  },
+  {
+    heading: "Analize și Statistici",
+    content: "Sistemul generează automat rapoarte comparative. Vezi clar unde e nevoie de îmbunătățire și urmărește evoluția în timp.",
+    svg: "dashboard",
+    src: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=800&auto=format&fit=crop",
+    alt: "Imagine cu statistici"
+  },
+  {
+    heading: "Siguranță și Conformitate",
+    content: "GDPR ready out-of-the-box. Tot fluxul de date este criptat, asigurând confidențialitatea completă a răspunsurilor sensibile.",
+    svg: "verified",
+    src: "https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=800&auto=format&fit=crop",
+    alt: "Siguranța datelor"
+  }
+];
+
+---
+
+<MainLayout title="Acasă | Servicii Digitalizare și Chestionare Dinamice">
+  
+  <HeroSection
+    title="Digitalizează-ți Departamentul HR <span class='text-violet-500 dark:text-violet-400'>Inteligent</span>"
+    subTitle="Creează chestionare dinamice, culege feedback valoros de la angajați și analizează datele automat pentru a lua decizii de management mai bune."
+    primaryBtn="Începe acum"
+    primaryBtnURL="/dashboard/chestionar"
+    secondaryBtn="Află mai multe"
+    secondaryBtnURL="/contact"
+  />
+
+
+  <FeaturesNavs
+    title="Tot ce ai nevoie pentru a gestiona echipa eficient"
+    tabs={tabs}
+  />
+
+  <FeaturesGeneral
+    title="Pilonii platformei noastre"
+    subTitle="De la design intuitiv la securitate de top, construim un mediu digital de încredere pentru tine."
+    features={features}
+  />
+
+
+  <FAQ title="Întrebări Frecvente" faqs={faqs} />
+
+</MainLayout>

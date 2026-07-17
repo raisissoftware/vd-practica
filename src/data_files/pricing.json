@@ -1,0 +1,38 @@
+{
+  "title": "Prețuri Simple și Transparente",
+  "subTitle": "Alege planul potrivit pentru a-ți digitaliza departamentul de resurse umane.",
+  "badge": "Cel mai popular",
+  "thirdOption": "Soluții personalizate?",
+  "btnText": "Contactează-ne",
+
+  "starterKit": {
+    "name": "Plan Starter",
+    "description": "Ideal pentru echipe mici (până la 50 angajați)",
+    "price": "49",
+    "cents": ".00",
+    "billingFrequency": "EUR / lună",
+    "features": [
+      "Până la 5 chestionare active",
+      "Statistici de bază",
+      "Suport pe email"
+    ],
+    "purchaseBtnTitle": "Alege Starter",
+    "purchaseLink": "#"
+  },
+
+  "professionalToolbox": {
+    "name": "Plan Profesional",
+    "description": "Ideal pentru companii în creștere",
+    "price": "99",
+    "cents": ".00",
+    "billingFrequency": "EUR / lună",
+    "features": [
+      "Chestionare nelimitate",
+      "Analiză avansată a datelor",
+      "Suport prioritar 24/7",
+      "Integrare personalizată"
+    ],
+    "purchaseBtnTitle": "Alege Profesional",
+    "purchaseLink": "#"
+  }
+}

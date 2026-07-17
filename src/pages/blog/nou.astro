@@ -1,0 +1,150 @@
+---
+// src/pages/blog/nou.astro
+export const prerender = false;
+
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+import { isAdminRole } from "@/lib/permissions";
+import fs from "node:fs";
+import path from "node:path";
+
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isAdmin = false;
+let loggedInUserId = null;
+
+if (sessionToken) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: { include: { role: true } } }
+    });
+    if (session?.user?.role && isAdminRole(session.user.role.name)) {
+      isAdmin = true;
+      loggedInUserId = session.user.id;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+if (!isAdmin) {
+  return Astro.redirect("/");
+}
+
+let succesMessage = "";
+let errorMessage = "";
+
+if (Astro.request.method === "POST") {
+  try {
+    const formData = await Astro.request.formData();
+    const title = formData.get("title")?.toString().trim();
+    const content = formData.get("content")?.toString().trim();
+    const tags = formData.get("tags")?.toString().trim();
+    let imageUrl = formData.get("image")?.toString().trim();
+    const imageFile = formData.get("imageFile") as File;
+
+    if (imageFile && imageFile.size > 0) {
+      const arrayBuffer = await imageFile.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const ext = path.extname(imageFile.name) || '';
+      const fileName = `blog-${Date.now()}${ext}`;
+      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      
+      const uploadPath = path.join(uploadDir, fileName);
+      fs.writeFileSync(uploadPath, buffer);
+      
+      imageUrl = `/uploads/${fileName}`;
+    }
+
+    if (!title || !content) {
+      errorMessage = "Titlul și Conținutul sunt obligatorii!";
+    } else {
+      const slugBase = title
+        .toLowerCase()
+        .trim()
+        .replace(/ă|â/g, "a")
+        .replace(/î/g, "i")
+        .replace(/ș/g, "s")
+        .replace(/ț/g, "t")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/(^-|-$)+/g, "");
+
+      // 🚀 Generăm un slug garantat UNIC prin adăugarea unui ID unic scurt bazat pe milisecunde
+      const randomSuffix = Math.floor(Date.now() % 100000);
+      const finalSlug = slugBase ? `${slugBase}-${randomSuffix}` : `articol-${Date.now()}`;
+      const uniqueId = `post-${Date.now()}`;
+
+      await prisma.blogPost.create({
+        data: {
+          id: uniqueId,
+          title,
+          slug: finalSlug,
+          content,
+          tags: tags || "Digitalizare",
+          image: imageUrl || "https://images.unsplash.com/photo-1460925895917-afdab827c52f",
+          authorId: loggedInUserId,
+        }
+      });
+
+      succesMessage = "Articolul a fost adăugat cu succes!";
+    }
+  } catch (error: any) {
+    console.error(error);
+    errorMessage = `Eroare SQLite: ${error?.message || error}`;
+  }
+}
+---
+
+<MainLayout title="Adaugă Articol Nou | Admin">
+  <section class="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mb-8 text-center">
+      <h1 class="text-3xl font-bold text-neutral-800 dark:text-neutral-200">✍️ Panou Management Blog</h1>
+    </div>
+
+    {succesMessage && (
+      <div class="p-4 mb-6 text-sm text-green-800 bg-green-100 rounded-xl dark:bg-green-900/30 dark:text-green-400 font-medium font-sans">
+        ✅ {succesMessage} <a href="/blog" class="underline ml-2 font-bold">Vezi blogul</a>
+      </div>
+    )}
+
+    {errorMessage && (
+      <div class="p-4 mb-6 text-sm text-red-800 bg-red-100 rounded-xl dark:bg-red-900/30 dark:text-red-400 font-sans">
+        ❌ {errorMessage}
+      </div>
+    )}
+
+    <form method="POST" enctype="multipart/form-data" class="space-y-5 bg-white dark:bg-neutral-800 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-700 shadow-xs">
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Titlu Articol</label>
+        <input type="text" name="title" class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400" required />
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Imagine Articol (Alege un fișier sau introdu un URL)</label>
+        <div class="space-y-3">
+          <input type="file" name="imageFile" accept="image/*" class="block w-full text-sm text-gray-500 file:me-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-violet-500 file:text-white hover:file:bg-violet-600 file:disabled:opacity-50 file:disabled:pointer-events-none dark:text-neutral-400" />
+          <div class="flex items-center text-xs text-neutral-400 uppercase before:flex-1 before:border-t before:border-neutral-200 before:me-6 after:flex-1 after:border-t after:border-neutral-200 after:ms-6 dark:before:border-neutral-600 dark:after:border-neutral-600">
+            SAU
+          </div>
+          <input type="url" name="image" placeholder="URL Imagine Externă" class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Tag-uri</label>
+        <input type="text" name="tags" class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400" />
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 dark:text-neutral-200">Conținut</label>
+        <textarea name="content" rows="40" class="w-full py-3 px-4 border border-neutral-300 rounded-xl text-sm dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-400 min-h-[600px] resize-y" required></textarea>
+      </div>
+      <button type="submit" class="w-full py-3 px-4 font-semibold rounded-xl bg-violet-500 text-white hover:bg-violet-600 transition duration-200 cursor-pointer text-sm">
+        🚀 Publică Articolul pe Blog
+      </button>
+    </form>
+  </section>
+</MainLayout>

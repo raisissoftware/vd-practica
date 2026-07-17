@@ -1,0 +1,464 @@
+---
+// src/pages/dashboard/rezultate.astro
+export const prerender = false;
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+
+// 1. Verificăm autentificarea utilizatorului
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isLoggedIn = false;
+let sessionUserId = null;
+
+if (sessionToken) {
+  try {
+    const session = await prisma.session.findUnique({
+      where: { id: sessionToken }
+    });
+    if (session && session.expiresAt > new Date()) {
+      isLoggedIn = true;
+      sessionUserId = session.userId;
+    }
+  } catch (e) {
+    console.error("Eroare la verificarea sesiunii:", e);
+  }
+}
+
+// 2. Preiau ID-ul rezultatului din URL sau din cookie
+const urlId = Astro.url.searchParams.get("id");
+let resultId = urlId || Astro.cookies.get("last_result_id")?.value;
+let result = null;
+
+// Caut rezultatul în DB după ID-ul primit
+if (resultId) {
+  result = await (prisma.quizResult as any).findUnique({
+    where: { id: resultId }
+  });
+}
+
+// Dacă nu am găsit rezultat (nici în URL, nici în cookie), dar utilizatorul e logat, aducem cel mai recent rezultat al său
+if (!result && isLoggedIn && sessionUserId) {
+  result = await (prisma.quizResult as any).findFirst({
+    where: { userId: sessionUserId },
+    orderBy: { createdAt: 'desc' }
+  });
+  
+  if (result) {
+    // Îi setăm înapoi cookie-ul ca să fie accesibil mai rapid tura viitoare
+    Astro.cookies.set("last_result_id", result.id, { path: "/", maxAge: 60 * 60 * 24 * 30 });
+    resultId = result.id;
+  }
+}
+
+// Security Check: if it's not their result, and they are not admin (optional, for now we let it pass if they have the ID)
+
+if (!result) {
+  return Astro.redirect("/dashboard/chestionar");
+}
+
+// 4. Parsăm analiza AI 
+let aiAnalysis: any = {};
+try {
+  const firstParse = JSON.parse(result.aiData);
+  aiAnalysis = typeof firstParse === 'string' ? JSON.parse(firstParse) : firstParse;
+} catch (e) {
+  console.error("Nu s-a putut parsa aiData:", e);
+}
+
+// 4. Extragem datele pentru texte, Roadmap, Concluzie și Sfat
+const interpretareCustom = aiAnalysis.feedback || aiAnalysis.analiza || aiAnalysis.message || aiAnalysis.text || "Analiza a fost generată cu succes, pe baza răspunsurilor tale.";
+
+const roadmapItems = Array.isArray(aiAnalysis.roadmap) || Array.isArray(aiAnalysis.recomandari) 
+  ? (aiAnalysis.roadmap || aiAnalysis.recomandari)
+  : [
+      { initiativa: "Digitalizarea recrutării", prioritate: result.score < 85 ? "Ridicat" : "Mediu", impact: "Major" },
+      { initiativa: "Sistem de guvernanță", prioritate: result.score < 75 ? "Ridicat" : "Scăzut", impact: "Ridicat" },
+      { initiativa: "Instruire echipă HR", prioritate: "Scăzut", impact: "Mediu" }
+    ];
+
+// Noi câmpuri pentru Concluzie și Sfat
+const concluzie = aiAnalysis.concluzie || aiAnalysis.conclusion || "Organizația ta a făcut pași importanți către digitalizare. Cu o aliniere mai clară între obiectivele de business și procesele de resurse umane, vei putea accelera creșterea și eficiența.";
+const sfat = aiAnalysis.sfat || aiAnalysis.advice || aiAnalysis.recomandare_principala || "Concentrează-te întâi pe inițiativele marcate cu prioritate 'Ridicat' din planul de acțiune. Orice optimizare minoră acolo va aduce cel mai mare impact pe termen scurt.";
+
+// 5. Extragem Scorurile pentru Graficul Radar (Piloni)
+const baseScore = parseFloat(result.score) || 100;
+const moduleScores = aiAnalysis.moduleScores || {};
+const customScores = aiAnalysis.customScores;
+
+const dynamicModules = [];
+
+for (const mod in moduleScores) {
+  const data = moduleScores[mod];
+  const score = data.max > 0 ? (data.sum / data.max) * 5 : 0;
+  dynamicModules.push({
+    name: mod,
+    score: score,
+    percent: Math.round((score / 5) * 100)
+  });
+}
+
+if (customScores) {
+  const score = customScores.max > 0 ? (customScores.sum / customScores.max) * 5 : 0;
+  dynamicModules.push({
+    name: "Întrebări Personalizate",
+    score: score,
+    percent: Math.round((score / 5) * 100)
+  });
+}
+
+// Fallback if no modules answered (should not happen)
+if (dynamicModules.length === 0) {
+  dynamicModules.push({ name: "General", score: baseScore, percent: Math.round((baseScore / 5) * 100) });
+}
+
+// 6. Preia dimensiunile specifice de la AI (dacă există) sau folosește dynamicModules
+const radarData = aiAnalysis.radarDimensions;
+const aiDimensions = (radarData && radarData.length > 0) ? radarData.map((d: any) => ({
+  name: d.nume || d.name,
+  score: d.scor || d.score,
+  percent: Math.round(((d.scor || d.score) / 5) * 100)
+})) : dynamicModules;
+
+// Determine level color and label
+const levelColor = baseScore <= 2 ? "red" : baseScore <= 3.5 ? "amber" : "emerald";
+const levelIcon = baseScore <= 2 ? "⚠️" : baseScore <= 3.5 ? "📊" : "🏆";
+
+// Sorting for Puncte Forte and Vulnerabilitati
+const sortedModules = [...aiDimensions].sort((a, b) => b.score - a.score);
+const puncteForteRaw = sortedModules.filter(m => m.percent >= 60).slice(0, 3);
+const puncteForte = puncteForteRaw.length > 0 ? puncteForteRaw : sortedModules.slice(0, 1);
+const vulnerabilitati = sortedModules.filter(m => !puncteForte.includes(m)).reverse().slice(0, 3);
+
+// Priority styling helper
+function getPriorityStyle(priority: string) {
+  const p = (priority || "").toLowerCase();
+  if (p === "ridicat" || p === "high") return { bg: "bg-red-50 dark:bg-red-950/30", text: "text-red-700 dark:text-red-400", dot: "bg-red-500" };
+  if (p === "scăzut" || p === "low") return { bg: "bg-emerald-50 dark:bg-emerald-950/30", text: "text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" };
+  return { bg: "bg-amber-50 dark:bg-amber-950/30", text: "text-amber-700 dark:text-amber-400", dot: "bg-amber-500" };
+}
+
+function getImpactBadge(impact: string) {
+  const i = (impact || "").toLowerCase();
+  if (i === "major" || i === "ridicat" || i === "high") return { bg: "bg-violet-100 dark:bg-violet-950/30", text: "text-violet-700 dark:text-violet-400" };
+  if (i === "scăzut" || i === "low") return { bg: "bg-slate-100 dark:bg-slate-800", text: "text-slate-600 dark:text-slate-400" };
+  return { bg: "bg-blue-100 dark:bg-blue-950/30", text: "text-blue-700 dark:text-blue-400" };
+}
+
+---
+
+<MainLayout title="Rezultate Audit | VreauDigital">
+  <div class="min-h-screen bg-gradient-to-b from-neutral-50 to-neutral-100 dark:from-neutral-950 dark:to-neutral-900">
+    <div class="max-w-6xl mx-auto px-4 py-8 md:py-12">
+      
+      {!isLoggedIn ? (
+        <div class="bg-white dark:bg-neutral-800 p-8 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-neutral-700/50 text-center max-w-2xl mx-auto my-12">
+          <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl">
+            🔒
+          </div>
+          <h2 class="text-2xl font-extrabold text-neutral-800 dark:text-black mb-4">Rezultatele tale sunt gata!</h2>
+          <p class="text-neutral-600 dark:text-neutral-400 mb-8">
+            Pentru a vizualiza analiza detaliată, punctele forte, vulnerabilitățile și planul de acțiune personalizat, te rugăm să intri în cont sau să te înregistrezi (durează doar 30 de secunde).
+          </p>
+          <div class="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+            <button type="button" id="auto-open-login" data-hs-overlay="#hs-toggle-between-modals-login-modal" class="py-3 px-8 rounded-xl bg-violet-600 text-white font-extrabold hover:bg-violet-700 transition shadow-lg flex items-center justify-center gap-2">
+              Intră în Cont
+            </button>
+            <button type="button" data-hs-overlay="#hs-toggle-between-modals-register-modal" class="py-3 px-8 rounded-xl bg-neutral-800 text-white font-extrabold hover:bg-neutral-900 transition shadow-lg flex items-center justify-center gap-2">
+              Creează Cont Nou
+            </button>
+          </div>
+        </div>
+        
+        <script is:inline>
+          // Deschide automat fereastra de login dacă elementul există pe pagină
+          document.addEventListener('DOMContentLoaded', () => {
+            const loginBtn = document.getElementById('auto-open-login');
+            if (loginBtn) {
+              setTimeout(() => {
+                loginBtn.click();
+              }, 500); // mică întârziere pentru ca Preline să se inițializeze complet
+            }
+          });
+        </script>
+      ) : (
+        <>
+          {/* ═══════════ HERO HEADER ═══════════ */}
+      <div class="relative bg-neutral-900 text-white p-8 md:p-10 rounded-2xl shadow-2xl mb-8 overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(139,92,246,0.15),transparent_60%)] pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 w-1/2 h-full bg-[radial-gradient(ellipse_at_bottom_left,rgba(139,92,246,0.08),transparent_50%)] pointer-events-none"></div>
+        
+        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div>
+            <p class="text-violet-400 text-xs font-bold uppercase tracking-[0.2em] mb-2">Raport Complet</p>
+            <h1 class="text-3xl md:text-4xl font-extrabold mb-2 leading-tight">Audit de Maturitate HR</h1>
+            <p class="text-neutral-400 text-sm md:text-base max-w-lg">Raport detaliat generat automat pe baza răspunsurilor tale.</p>
+          </div>
+          
+          <div class="flex items-center gap-5">
+            <div class="text-right hidden md:block">
+              <p class="text-[10px] text-neutral-500 font-bold uppercase tracking-[0.15em] mb-1">Nivel de maturitate</p>
+              <p class={`font-bold text-sm ${levelColor === 'red' ? 'text-red-400' : levelColor === 'amber' ? 'text-amber-400' : 'text-emerald-400'}`}>
+                {levelIcon} {result.level}
+              </p>
+            </div>
+            <div class="bg-neutral-800/80 p-5 md:p-6 rounded-2xl border border-neutral-700/50 backdrop-blur-sm text-center min-w-[100px]">
+              <p class="text-[10px] text-neutral-500 font-bold uppercase tracking-[0.15em] mb-1">Scor general</p>
+              <div class="text-4xl md:text-5xl font-black text-violet-500 leading-none">
+                {result.score}%
+              </div>
+              <div class="text-[10px] text-neutral-500 font-bold uppercase tracking-wider mt-1">din 100 %</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ═══════════ REZUMATUL EXECUTIV ═══════════ */}
+      <div class="relative bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700/50 p-6 md:p-8 rounded-2xl shadow-sm mb-8 overflow-hidden">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+            <span class="text-base">💡</span>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-neutral-800 dark:text-white">Rezumatul executiv</h2>
+            <p class="text-[10px] text-neutral-500 font-medium uppercase tracking-wider">Concluzia analizei AI</p>
+          </div>
+        </div>
+        <p class="text-neutral-600 dark:text-neutral-300 leading-relaxed text-sm">
+          {concluzie} {sfat}
+        </p>
+      </div>
+
+      {/* ═══════════ HARTĂ RADAR & DECOMPUNEREA MODULELOR ═══════════ */}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        
+        {/* Hartă radar */}
+        <div class="bg-white dark:bg-neutral-800 p-6 md:p-8 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-neutral-700/50 flex flex-col">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <span class="text-base">🕸️</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-neutral-800 dark:text-white">Hartă radar</h2>
+            </div>
+          </div>
+          <div class="relative w-full flex-grow min-h-[250px]">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+
+        {/* Decompunerea modulelor */}
+        <div class="bg-white dark:bg-neutral-800 p-6 md:p-8 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-neutral-700/50">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <span class="text-base">📊</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-neutral-800 dark:text-white">Decompunerea analizei</h2>
+            </div>
+          </div>
+          <div class="space-y-5">
+            {aiDimensions.map((mod: any) => (
+              <div>
+                <div class="flex justify-between items-baseline mb-2">
+                  <span class="text-sm font-bold text-neutral-700 dark:text-neutral-300 line-clamp-1 mr-2">{mod.name}</span>
+                  <span class={`text-lg font-black ${mod.percent >= 70 ? 'text-emerald-600' : mod.percent >= 40 ? 'text-amber-600' : 'text-red-600'}`}>{mod.percent}%</span>
+                </div>
+                <div class="w-full bg-neutral-100 dark:bg-neutral-700 rounded-full h-2 overflow-hidden">
+                  <div class={`h-full rounded-full transition-all duration-1000 ${mod.percent >= 70 ? 'bg-emerald-500' : mod.percent >= 40 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${mod.percent}%` }}></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
+
+      {/* ═══════════ PUNCTE FORTE & VULNERABILITĂȚI ═══════════ */}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        
+        {/* Puncte forte */}
+        <div class="bg-white dark:bg-neutral-800 p-6 md:p-8 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-emerald-500/30">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <span class="text-base">⭐</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-neutral-800 dark:text-white">Puncte forte</h2>
+            </div>
+          </div>
+          {puncteForte.length > 0 ? (
+            <ul class="space-y-4">
+              {puncteForte.map((m: any) => (
+                <li class="flex items-start gap-3">
+                  <span class="text-emerald-500 text-lg leading-none mt-0.5">✓</span>
+                  <div>
+                    <strong class="text-sm text-neutral-800 dark:text-neutral-200">{m.name}</strong>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">Scor: {m.score.toFixed(1)}/5 ({m.percent}%)</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+             <p class="text-sm text-neutral-500">Nu au fost identificate puncte forte semnificative în modulele completate.</p>
+          )}
+        </div>
+        
+        {/* Vulnerabilități */}
+        <div class="bg-white dark:bg-neutral-800 p-6 md:p-8 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-red-500/30">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center">
+              <span class="text-base">⚠️</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-neutral-800 dark:text-white">Vulnerabilități</h2>
+            </div>
+          </div>
+          {vulnerabilitati.length > 0 ? (
+            <ul class="space-y-4">
+              {vulnerabilitati.map((m: any) => (
+                <li class="flex items-start gap-3">
+                  <span class="text-red-500 text-lg leading-none mt-0.5">✗</span>
+                  <div>
+                    <strong class="text-sm text-neutral-800 dark:text-neutral-200">{m.name}</strong>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">Scor: {m.score.toFixed(1)}/5 ({m.percent}%)</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+             <p class="text-sm text-neutral-500">Nu au fost identificate vulnerabilități majore în modulele completate.</p>
+          )}
+        </div>
+
+      </div>
+
+      {/* ═══════════ RECOMANDĂRI (ROADMAP) ═══════════ */}
+      <div class="bg-white dark:bg-neutral-800 rounded-2xl shadow-sm border border-neutral-200/80 dark:border-neutral-700/50 overflow-hidden mb-8">
+        <div class="px-6 md:px-8 py-5 border-b border-neutral-100 dark:border-neutral-700/50 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <span class="text-base">🚀</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-neutral-800 dark:text-white">Recomandări</h2>
+              <p class="text-[10px] text-neutral-400 mt-0.5">Plan de acțiune strategic bazat pe analiză</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="bg-neutral-50/80 dark:bg-neutral-800/80">
+                <th class="text-left py-4 px-6 md:px-8 text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-[0.12em]">Inițiativă</th>
+                <th class="text-center py-4 px-4 text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-[0.12em]">Prioritate</th>
+                <th class="text-right py-4 px-6 md:px-8 text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-[0.12em]">Impact</th>
+              </tr>
+            </thead>
+            <tbody>
+              {roadmapItems.map((item: any, idx: number) => {
+                const pStyle = getPriorityStyle(item.prioritate || item.priority || "Mediu");
+                const iStyle = getImpactBadge(item.impact || "Mediu");
+                return (
+                  <tr class={`border-t border-neutral-100 dark:border-neutral-700/30 hover:bg-neutral-50/50 dark:hover:bg-neutral-750/50 transition-colors ${idx === 0 ? 'border-t-0' : ''}`}>
+                    <td class="py-4 px-6 md:px-8">
+                      <p class="text-sm font-bold text-neutral-800 dark:text-neutral-200 leading-snug">
+                        {item.initiativa || item.title || item.nume || item}
+                      </p>
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                      <span class={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${pStyle.bg} ${pStyle.text}`}>
+                        <span class={`w-1.5 h-1.5 rounded-full ${pStyle.dot}`}></span>
+                        {item.prioritate || item.priority || "Mediu"}
+                      </span>
+                    </td>
+                    <td class="py-4 px-6 md:px-8 text-right">
+                      <span class={`inline-block px-2.5 py-0.5 rounded-lg text-[10px] font-bold ${iStyle.bg} ${iStyle.text}`}>
+                        {item.impact || "Major"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ═══════════ ACTIONS BAR ═══════════ */}
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pb-8">
+        <a href="/dashboard/chestionar" class="py-3 px-6 rounded-xl border-2 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 font-bold text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 transition no-underline inline-flex items-center gap-2">
+          ← Nouă Evaluare
+        </a>
+        <a href="/dashboard/istoric" class="py-3 px-6 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 font-bold text-sm hover:bg-neutral-200 dark:hover:bg-neutral-700 transition no-underline inline-flex items-center gap-2">
+          📋 Istoric Rezultate
+        </a>
+        <a href="/contact" class="py-3 px-6 rounded-xl bg-violet-500 text-white font-bold text-sm hover:bg-violet-600 transition no-underline inline-flex items-center gap-2 shadow-md shadow-violet-500/20">
+          📞 Solicită Consultanță
+        </a>
+      </div>
+        </>
+      )}
+
+    </div>
+  </div>
+</MainLayout>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script is:inline define:vars={{ aiDimensions, resultLevel: result.level }}>
+  document.addEventListener("DOMContentLoaded", () => {
+    const canvas = document.getElementById('radarChart');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    
+    const labels = aiDimensions.map(m => m.name.substring(0, 20) + (m.name.length > 20 ? '...' : ''));
+    const dataPoints = aiDimensions.map(m => m.score);
+
+    new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: resultLevel,
+          data: dataPoints,
+          backgroundColor: 'rgba(139, 92, 246, 0.15)',
+          borderColor: '#8b5cf6',
+          pointBackgroundColor: '#8b5cf6',
+          pointBorderColor: '#fff',
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: '#8b5cf6',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: 0
+        },
+        scales: {
+          r: {
+            angleLines: { color: 'rgba(0, 0, 0, 0.06)' },
+            grid: { color: 'rgba(0, 0, 0, 0.06)' },
+            pointLabels: {
+              color: '#525252',
+              font: { family: "'Inter', sans-serif", size: 10, weight: '700' }
+            },
+            ticks: {
+              min: 0,
+              max: 5,
+              stepSize: 1,
+              display: false 
+            }
+          }
+        },
+        plugins: {
+          legend: { display: false } 
+        }
+      }
+    });
+  });
+</script>

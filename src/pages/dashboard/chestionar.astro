@@ -1,0 +1,572 @@
+---
+// src/pages/dashboard/chestionar.astro
+export const prerender = false;
+
+import MainLayout from "@/layouts/MainLayout.astro";
+import { prisma } from "@/lib/prisma";
+import { isAdminRole, isSuperAdminRole } from "@/lib/permissions";
+
+let questionnaire = null;
+let errorMessage = null;
+
+// 1. Verificăm dinamic starea utilizatorului din cookies
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let isLoggedIn = false;
+let isUserSuperAdmin = false;
+let isUserAdmin = false;
+
+if (sessionToken) {
+  try {
+    const userSession = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: { include: { role: true } } }
+    });
+
+    // Verificăm dacă sesiunea este validă
+    if (userSession && userSession.user?.role) {
+      isLoggedIn = true;
+      const roleName = userSession.user.role.name;
+      isUserAdmin = isAdminRole(roleName);
+      isUserSuperAdmin = isSuperAdminRole(roleName);
+    }
+  } catch (e) {
+    console.error("Sesiune invalidă sau expirată.");
+  }
+}
+
+// 2. Preluăm chestionarul din DB (Vizibil pentru toți utilizatorii, logați sau vizitatori anonimi)
+try {
+  questionnaire = await prisma.questionnaire.findFirst({
+    orderBy: { id: 'desc' },
+    include: { questions: true }, // Removed orderBy itemCode to fix Prisma caching issue
+  });
+  
+  if (questionnaire && questionnaire.questions) {
+    // Sort questions in memory instead of via Prisma
+    questionnaire.questions.sort((a, b) => {
+      if (a.itemCode && b.itemCode) {
+        return a.itemCode.localeCompare(b.itemCode);
+      }
+      return a.id.localeCompare(b.id);
+    });
+  }
+} catch (error: any) {
+  errorMessage = error.message;
+}
+
+const uniqueModules = questionnaire ? [...new Set(questionnaire.questions.map((q: any) => q.module).filter(Boolean))] : [];
+---
+
+<MainLayout title="Evaluare Maturitate Digitală">
+  <div class="max-w-3xl mx-auto my-12 space-y-8">
+    
+    <div class="p-6 sm:p-10 bg-white dark:bg-slate-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-sm">
+      
+      {errorMessage && (
+        <div class="p-4 mb-6 bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-300 rounded-xl border border-red-200 dark:border-red-800/50">
+          <p class="text-sm font-mono text-red-600 dark:text-red-400">{errorMessage}</p>
+        </div>
+      )}
+
+      {!errorMessage && !questionnaire && (
+        <div class="text-center py-10">
+          <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Formular pt analiza</h2>
+          <p class="text-slate-600 dark:text-slate-400">Tabela este goală.</p>
+        </div>
+      )}
+
+      {!errorMessage && questionnaire && (
+        <div>
+          <div class="mb-8 border-b border-gray-200 dark:border-gray-800 pb-5 flex justify-between items-center">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-800 dark:text-white">{questionnaire.title}</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Grupaj de întrebări interactive</p>
+            </div>
+            <span id="progress-indicator" class="text-sm font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 py-1 px-3 rounded-full">
+              Întrebarea 1 din {questionnaire.questions.length}
+            </span>
+          </div>
+
+          <form id="quiz-dynamic-form" data-quiz-id={questionnaire.id} data-logged-in={isLoggedIn ? "true" : "false"} class="space-y-6">
+            
+            {/* STEP 0: Selectie Module */}
+            <div class="question-step space-y-6" data-step="0" id="module-selection-step" data-is-module-selection="true">
+              <div class="text-center mb-8">
+                <h2 class="text-3xl font-extrabold text-slate-800 dark:text-white mb-3 tracking-tight">Alege Modulul de Evaluare</h2>
+                <p class="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">Selectează un modul de mai jos pentru a începe evaluarea. Fiecare modul se concentrează pe o zonă specifică de maturitate HR.</p>
+              </div>
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8 max-w-4xl mx-auto">
+                {uniqueModules.map((mod: any, idx: number) => {
+                  const icons = ["🎯", "👥", "📊", "⚡", "🛡️", "📈", "🏢", "💡", "🚀", "🔧"];
+                  const icon = icons[idx % icons.length];
+                  
+                  return (
+                    <button 
+                      type="button" 
+                      class="module-card group relative flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-violet-300 dark:hover:border-violet-600 shadow-sm hover:shadow-md transition-all duration-300 text-left overflow-hidden" 
+                      data-module-value={mod}
+                    >
+                      <div class="absolute inset-0 bg-violet-50 dark:bg-violet-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+                      <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700/50 group-hover:scale-110 group-hover:bg-violet-100 dark:group-hover:bg-violet-900/30 transition-all duration-300 z-10">
+                        <span class="text-xl">{icon}</span>
+                      </div>
+                      <h3 class="text-sm md:text-base font-bold text-slate-800 dark:text-slate-200 leading-snug group-hover:text-violet-700 dark:group-hover:text-violet-400 z-10 transition-colors">
+                        {mod}
+                      </h3>
+                    </button>
+                  );
+                })}
+                
+                <button 
+                  type="button" 
+                  class="module-card group relative flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-violet-50 to-fuchsia-50 dark:from-violet-900/20 dark:to-fuchsia-900/20 border border-violet-200 dark:border-violet-800 hover:border-violet-400 shadow-sm hover:shadow-md transition-all duration-300 text-left overflow-hidden" 
+                  data-module-value="Custom"
+                >
+                  <div class="absolute inset-0 bg-violet-100/50 dark:bg-violet-800/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+                  <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-lg bg-white dark:bg-slate-800 shadow-sm group-hover:scale-110 transition-transform duration-300 z-10">
+                    <span class="text-xl">✨</span>
+                  </div>
+                  <h3 class="text-sm md:text-base font-bold text-violet-800 dark:text-violet-300 leading-snug group-hover:text-violet-900 dark:group-hover:text-violet-200 z-10 transition-colors">
+                    Întrebări Personalizate
+                  </h3>
+                </button>
+              </div>
+            </div>
+
+            {/* Iterăm corect prin întrebări */}
+            {questionnaire.questions.map((question: any, index: number) => {
+              const dataModule = question.module || (question.isCustom ? 'Custom' : '');
+              return (
+                <div class="question-step space-y-4 hidden" data-step={index + 1} data-module={dataModule}>
+                  <div class="p-6 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-xl space-y-4 relative">
+                    
+                    {/* Delete button for SUPER_ADMIN */}
+                    {isUserSuperAdmin && (
+                      <button 
+                        type="button" 
+                        class="delete-question-btn absolute top-3 right-3 p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition"
+                        data-question-id={question.id}
+                        title="Șterge întrebarea"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    )}
+
+                    <label class="block text-base font-semibold text-slate-800 dark:text-slate-200">
+                      {index + 1}. {question.text}
+                    </label>
+
+                    {question.type === "SINGLE_CHOICE" && question.options && (
+                      <div class="grid gap-2">
+                        {(() => {
+                          let parsedOptions = [];
+                          if (Array.isArray(question.options)) {
+                            parsedOptions = question.options;
+                          } else if (typeof question.options === 'string') {
+                            try { parsedOptions = JSON.parse(question.options); } catch(e) {}
+                          }
+                          return parsedOptions.filter((o: any) => typeof o === 'string' && o.trim() !== '').map((option: string) => {
+                            return (
+                              <label class="flex p-3 w-full bg-white dark:bg-slate-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-900 transition">
+                                <input 
+                                  type="radio" 
+                                  name={`question-${question.id}`} 
+                                  value={option}
+                                  class="shrink-0 mt-0.5 border-gray-200 rounded-full text-blue-600 focus:ring-blue-500"
+                                />
+                                <span class="text-sm text-gray-500 ms-3 dark:text-gray-400">{option}</span>
+                              </label>
+                            );
+                          });
+                        })()}
+                      </div>
+                    )}
+
+                    {/* Custom question badge */}
+                    {question.isCustom && (
+                      <span class="inline-flex items-center py-0.5 px-2 rounded-md text-[10px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
+                        ✨ Întrebare adăugată de utilizator
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* PASUL BONUS: Panoul de adăugare întrebări */}
+            <div class="question-step space-y-4 hidden" data-step={questionnaire.questions.length} id="add-question-step">
+              <div class="p-6 bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-blue-200 dark:border-blue-900 rounded-xl space-y-4">
+                <div class="border-b border-blue-100 dark:border-blue-950 pb-2">
+                  <h3 class="text-base font-bold text-blue-800 dark:text-blue-400">
+                    ✨ Adaugă o Întrebare Nouă
+                  </h3>
+                  <p class="text-xs text-slate-500">Adaugă o întrebare nouă personalizată. Ea va apărea instant în chestionar după salvare.</p>
+                </div>
+
+                <div id="add-question-content" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1 uppercase dark:text-white">Textul Întrebării</label>
+                    <input type="text" id="new-q-text" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-slate-950 dark:border-gray-700" placeholder="Ex: Organizația are indicatori HR monitorizați periodic. (HRG8)" />
+                  </div>
+
+                  <div class="grid grid-cols-5 gap-2">
+                    <div class="col-span-5"><label class="block text-xs font-semibold uppercase dark:text-white">Opțiuni de Răspuns (Scor 1 - 5)</label></div>
+                    <input type="text" id="opt-1" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs dark:bg-slate-950" placeholder="Scor 1..." />
+                    <input type="text" id="opt-2" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs dark:bg-slate-950" placeholder="Scor 2..." />
+                    <input type="text" id="opt-3" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs dark:bg-slate-950" placeholder="Scor 3..." />
+                    <input type="text" id="opt-4" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs dark:bg-slate-950" placeholder="Scor 4..." />
+                    <input type="text" id="opt-5" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs dark:bg-slate-950" placeholder="Scor 5..." />
+                  </div>
+
+                  <div class="mt-6 pt-2">
+                    <button type="button" id="save-question-btn" class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-bold rounded-xl bg-blue-600 text-black dark:text-red-red hover:bg-blue-700 shadow-md transition-all z-10" style="display: flex !important; visibility: visible !important; opacity: 1 !important;">
+                      + Adaugă și răspunde
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Zona Butoanelor de Navigare */}
+            <div class="flex items-center justify-between gap-x-4 pt-6 mt-8 border-t border-gray-200 dark:border-gray-800 w-full block clearfix">
+              
+              <button 
+                type="button" 
+                id="prev-btn" 
+                class="py-3 px-6 inline-flex items-center justify-center font-bold rounded-xl border-2 border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition min-w-[120px]"
+              >
+                ← Înapoi
+              </button>
+              
+              <button 
+                type="button" 
+                id="next-btn" 
+                class="py-3 px-6 inline-flex items-center justify-center font-bold rounded-xl bg-blue-600 text-slate-700 hover:bg-slate-200 shadow-md shadow-blue-500/20 transition min-w-[150px]"
+              >
+                Înainte →
+              </button>
+
+              <button 
+                type="submit" 
+                id="submit-btn" 
+                class="py-3 px-6 inline-flex items-center justify-center font-bold rounded-xl bg-emerald-600 text-black dark:text-white hover:bg-emerald-700 shadow-md shadow-emerald-500/20 transition min-w-[180px]"
+              >
+                Trimite Răspunsurile ✓
+              </button>
+              
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  </div>
+</MainLayout>
+
+<script>
+  let currentStep = 0;
+  let allSteps = Array.from(document.querySelectorAll('.question-step'));
+  let activeSteps = [allSteps[0]]; // Initial, we only show Step 0 (module selection)
+  
+  let selectedModules: string[] = [];
+
+  const prevBtn = document.getElementById('prev-btn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('next-btn') as HTMLButtonElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+  const progressIndicator = document.getElementById('progress-indicator');
+  const mainQuizForm = document.getElementById('quiz-dynamic-form') as HTMLFormElement;
+  const saveQuestionBtn = document.getElementById('save-question-btn');
+  const addQuestionStep = document.getElementById('add-question-step');
+
+  function updateActiveSteps() {
+    activeSteps = [allSteps[0]]; // Step 0 always active
+    
+    // Filter rest of the steps based on selected modules
+    for (let i = 1; i < allSteps.length; i++) {
+      const step = allSteps[i];
+      if (step.id === 'add-question-step') {
+        activeSteps.push(step); // Add question step is always active if present
+        continue;
+      }
+      
+      const stepModule = step.getAttribute('data-module') || '';
+      if (selectedModules.includes(stepModule)) {
+        activeSteps.push(step);
+      }
+    }
+  }
+
+  // Handle module card clicks
+  const moduleCards = document.querySelectorAll('.module-card');
+  moduleCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const modValue = card.getAttribute('data-module-value');
+      if (modValue) {
+        selectedModules = [modValue]; // Select ONLY this module
+        updateActiveSteps();
+        currentStep = 1; // Jump to first question of that module
+        updateFormUI();
+      }
+    });
+  });
+
+  function updateFormUI() {
+    if (!activeSteps.length) return;
+
+    // Hide ALL steps first
+    allSteps.forEach(step => step.classList.add('hidden'));
+
+    // Show only the current step
+    activeSteps[currentStep].classList.remove('hidden');
+
+    const isFirstStep = currentStep === 0;
+    const isLastStep = currentStep === activeSteps.length - 1;
+
+    // Navigation buttons visibility
+    if (isFirstStep) {
+      if (prevBtn) prevBtn.style.display = 'none';
+      if (nextBtn) nextBtn.style.display = 'none';
+      if (submitBtn) submitBtn.style.display = 'none';
+    } else {
+      if (prevBtn) {
+        prevBtn.style.display = 'inline-flex';
+        prevBtn.disabled = false;
+        prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        
+        // Hide prev on the first question (Step 1) so they can't go back to selection easily 
+        // without refreshing, or we can allow going back to step 0. 
+        // Let's allow going back to step 0.
+        if (currentStep === 1) {
+          prevBtn.innerText = "← Alege alt modul";
+        } else {
+          prevBtn.innerText = "← Înapoi";
+        }
+      }
+
+      if (isLastStep) {
+        if (nextBtn) nextBtn.style.display = 'none';
+        if (submitBtn) submitBtn.style.display = 'inline-flex';
+      } else {
+        if (nextBtn) nextBtn.style.display = 'inline-flex';
+        if (submitBtn) submitBtn.style.display = 'none';
+      }
+    }
+
+    // Progress indicator
+    if (progressIndicator) {
+      if (currentStep === 0) {
+        progressIndicator.innerText = "Alege Modulul";
+      } else if (activeSteps[currentStep].id === 'add-question-step') {
+        progressIndicator.innerText = "Adaugă Întrebare Nouă";
+      } else {
+        // total questions = activeSteps minus step 0 and minus add-question step (if present)
+        const hasAddStep = activeSteps[activeSteps.length - 1].id === 'add-question-step';
+        const totalQuestions = hasAddStep ? activeSteps.length - 2 : activeSteps.length - 1;
+        progressIndicator.innerText = `Întrebarea ${currentStep} din ${totalQuestions}`;
+      }
+    }
+  }
+
+  // Initial render
+  updateActiveSteps();
+  updateFormUI();
+
+  nextBtn?.addEventListener('click', () => {
+    const currentStepEl = activeSteps[currentStep];
+    
+    // Validation
+    if (currentStepEl && currentStepEl.id !== 'add-question-step') {
+      const radios = currentStepEl.querySelectorAll('input[type="radio"]');
+      const radioSelected = currentStepEl.querySelector('input[type="radio"]:checked');
+
+      if (radios.length && !radioSelected) {
+        alert('Te rugăm să selectezi o variantă de răspuns înainte de a merge mai departe.');
+        return;
+      }
+    }
+
+    if (currentStep < activeSteps.length - 1) {
+      currentStep++;
+      updateFormUI();
+    }
+  });
+
+  prevBtn?.addEventListener('click', () => {
+    if (currentStep > 0) {
+      currentStep--;
+      updateFormUI();
+    }
+  });
+
+  // Save question btn logic unchanged (simplified for space)
+  saveQuestionBtn?.addEventListener('click', async () => {
+    const questionnaireId = mainQuizForm?.getAttribute('data-quiz-id');
+    const textVal = (document.getElementById('new-q-text') as HTMLInputElement)?.value || '';
+
+    if (!textVal) {
+      alert('Te rugăm să introduci textul întrebării.');
+      return;
+    }
+
+    const payload = {
+      questionnaireId,
+      text: textVal,
+      options: [
+        (document.getElementById('opt-1') as HTMLInputElement)?.value || '',
+        (document.getElementById('opt-2') as HTMLInputElement)?.value || '',
+        (document.getElementById('opt-3') as HTMLInputElement)?.value || '',
+        (document.getElementById('opt-4') as HTMLInputElement)?.value || '',
+        (document.getElementById('opt-5') as HTMLInputElement)?.value || '',
+      ]
+    };
+
+    try {
+      const response = await fetch('/api/add-question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const newQuestion = data.question;
+
+        // 1. Create DOM element for the new question
+        const newStepEl = document.createElement('div');
+        newStepEl.className = 'question-step space-y-4 hidden';
+        newStepEl.setAttribute('data-module', 'Custom'); // It will belong to the Custom module on future navigations
+        
+        let optionsHtml = '';
+        newQuestion.options.forEach((opt: string) => {
+          if (opt && opt.trim() !== '') {
+            optionsHtml += `
+              <label class="flex p-3 w-full bg-white dark:bg-slate-950 border border-gray-200 dark:border-gray-800 rounded-lg text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-900 transition">
+                <input type="radio" name="question-${newQuestion.id}" value="${opt}" class="shrink-0 mt-0.5 border-gray-200 rounded-full text-blue-600 focus:ring-blue-500" />
+                <span class="text-sm text-gray-500 ms-3 dark:text-gray-400">${opt}</span>
+              </label>
+            `;
+          }
+        });
+
+        newStepEl.innerHTML = `
+          <div class="p-6 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-xl space-y-4 relative">
+            <label class="block text-base font-semibold text-slate-800 dark:text-slate-200">
+              ${newQuestion.text}
+            </label>
+            <div class="grid gap-2">
+              ${optionsHtml}
+            </div>
+            <span class="inline-flex items-center py-0.5 px-2 rounded-md text-[10px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 mt-4">
+              ✨ Întrebare adăugată de utilizator
+            </span>
+          </div>
+        `;
+
+        // 2. Insert into DOM before the add-question step
+        if (addQuestionStep && addQuestionStep.parentNode) {
+          addQuestionStep.parentNode.insertBefore(newStepEl, addQuestionStep);
+        }
+
+        // 3. Update arrays
+        const addStepIndexInAll = allSteps.indexOf(addQuestionStep as Element);
+        if (addStepIndexInAll > -1) {
+          allSteps.splice(addStepIndexInAll, 0, newStepEl);
+        }
+
+        const addStepIndexInActive = activeSteps.indexOf(addQuestionStep as Element);
+        if (addStepIndexInActive > -1) {
+          activeSteps.splice(addStepIndexInActive, 0, newStepEl);
+        }
+
+        // 4. Clear inputs
+        (document.getElementById('new-q-text') as HTMLInputElement).value = '';
+        ['opt-1', 'opt-2', 'opt-3', 'opt-4', 'opt-5'].forEach(id => {
+          const el = document.getElementById(id) as HTMLInputElement;
+          if (el) el.value = '';
+        });
+
+        // 5. Navigate to the newly inserted step
+        currentStep = addStepIndexInActive > -1 ? addStepIndexInActive : currentStep;
+        updateFormUI();
+
+      } else {
+        alert('Eroare la salvare.');
+      }
+    } catch (err) {
+      alert('Eroare de rețea.');
+    }
+  });
+
+  // Delete question btn logic
+  document.addEventListener('click', async (e: any) => {
+    const btn = e.target.closest('.delete-question-btn');
+    if (!btn) return;
+    
+    e.preventDefault(); e.stopPropagation();
+    const questionId = btn.getAttribute('data-question-id');
+    if (!questionId) return;
+
+    if (confirm('Ești sigur(ă) că vrei să ștergi definitiv această întrebare?')) {
+      try {
+        const response = await fetch('/api/delete-question', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ questionId })
+        });
+        if (response.ok) window.location.reload();
+        else alert('Eroare la ștergere.');
+      } catch (err) {
+        alert('Eroare de rețea la ștergere.');
+      }
+    }
+  });
+
+  mainQuizForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const questionnaireId = mainQuizForm.getAttribute('data-quiz-id');
+
+    // Only collect answers from ACTIVE steps (the selected modules)
+    const answers = [];
+    for (let i = 1; i < activeSteps.length; i++) {
+      const step = activeSteps[i];
+      if (step.id === 'add-question-step') continue;
+      
+      const input = step.querySelector('input[type="radio"]:checked') as HTMLInputElement;
+      if (input) {
+        answers.push({
+          questionId: input.name.replace('question-', ''),
+          value: input.value,
+        });
+      }
+    }
+
+    const hasAddStep = activeSteps[activeSteps.length - 1].id === 'add-question-step';
+    const requiredAnswersCount = hasAddStep ? activeSteps.length - 2 : activeSteps.length - 1;
+
+    if (answers.length < requiredAnswersCount) {
+      alert('Te rugăm să completezi toate întrebările din modulele selectate.');
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/submit-quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionnaireId, answers, selectedModules })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        alert(`Scor final calculat: ${result.overallScore} %\nNivel: ${result.level}`);
+        window.location.href = '/dashboard/rezultate';
+      } else {
+        alert('Eroare la trimiterea răspunsurilor.');
+      }
+    } catch (err) {
+      alert('Eroare de rețea la transmitere.');
+    }
+  });
+</script>

@@ -1,0 +1,21 @@
+{
+  "subTitle": "Găsiți răspunsuri la cele mai comune întrebări despre platforma noastră de HR.",
+  "faqs": [
+    {
+      "question": "Cât de repede pot implementa platforma în compania mea?",
+      "answer": "Implementarea este imediată. Platforma este găzduită în cloud (SaaS), deci după crearea contului, puteți lansa primul chestionar în doar câteva minute."
+    },
+    {
+      "question": "Sunt datele angajaților în siguranță?",
+      "answer": "Absolut. Folosim criptare la standarde industriale, iar toate răspunsurile colectate prin opțiunea 'Feedback Anonim' sunt imposibil de urmărit înapoi la utilizator."
+    },
+    {
+      "question": "Pot folosi chestionarele de pe telefonul mobil?",
+      "answer": "Da, interfața platformei este 100% responsivă, ceea ce înseamnă că angajații pot completa chestionarele de pe orice dispozitiv mobil sau tabletă."
+    },
+    {
+      "question": "Ce tip de suport oferiți dacă întâmpin dificultăți?",
+      "answer": "Oferim suport prin email pentru toți utilizatorii, iar clienții din planul Profesional beneficiază de asistență prioritară 24/7."
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+---
+// src/pages/about.astro
+export const prerender = true; // O lăsăm statică pentru viteză maximă de încărcare
+
+import MainLayout from "@/layouts/MainLayout.astro";
+---
+
+<MainLayout title="Despre Noi | VreauDigital">
+  <section class="relative overflow-hidden bg-neutral-900 py-20 lg:py-28">
+    <div class="mx-auto max-w-[85rem] px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+      <h1 class="text-4xl font-extrabold tracking-tight text-white md:text-5xl lg:text-6xl">
+        Cine Suntem Noi?
+      </h1>
+      <p class="mt-4 mx-auto max-w-2xl text-xl text-neutral-400">
+        Partenerul tău de încredere în transformarea digitală a proceselor economice și operaționale.
+      </p>
+    </div>
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.15),transparent_50%)]"></div>
+  </section>
+
+  <section class="mx-auto max-w-[85rem] px-4 py-16 sm:px-6 lg:px-8 lg:py-24 bg-white dark:bg-neutral-800">
+    <div class="grid gap-12 lg:grid-cols-2 lg:items-center">
+      <div>
+        <h2 class="text-3xl font-bold text-neutral-800 dark:text-neutral-200 mb-6">
+          Misiunea VreauDigital
+        </h2>
+        <p class="text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
+          Ne propunem să simplificăm tehnologia pentru companii. Într-o eră în care eficiența economică depinde direct de automatizare, ajutăm organizațiile să își optimizeze fluxurile de lucru, să elimine birocrația și să adopte soluții moderne.
+        </p>
+        <p class="text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed">
+          De la analiză digitală structurală și până la implementarea de asistenți virtuali inteligenți și sisteme automate de management, construim punți solide între infrastructura clasică și viitorul tehnologic.
+        </p>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2">
+        <div class="p-6 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-xs">
+          <span class="text-3xl">🚀</span>
+          <h3 class="text-xl font-bold text-neutral-800 dark:text-neutral-200 mt-3">Inovație</h3>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Implementăm cele mai noi tehnologii web și soluții personalizate.</p>
+        </div>
+
+        <div class="p-6 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-xs">
+          <span class="text-3xl">🎯</span>
+          <h3 class="text-xl font-bold text-neutral-800 dark:text-neutral-200 mt-3">Eficiență</h3>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Reducem timpii de execuție operaționali și optimizăm resursele interne.</p>
+        </div>
+
+        <div class="p-6 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-xs">
+          <span class="text-3xl">📊</span>
+          <h3 class="text-xl font-bold text-neutral-800 dark:text-neutral-200 mt-3">Decizii pe Date</h3>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Creăm tablouri de bord și metrici clare pentru monitorizarea performanței.</p>
+        </div>
+
+        <div class="p-6 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-xs">
+          <span class="text-3xl">🤝</span>
+          <h3 class="text-xl font-bold text-neutral-800 dark:text-neutral-200 mt-3">Suport Stabil</h3>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Suntem alături de partenerii noștri în fiecare etapă a transformării digitale.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-neutral-900 py-16 text-center relative overflow-hidden">
+    <div class="mx-auto max-w-4xl px-4 relative z-10">
+      <h2 class="text-2xl font-bold text-white md:text-3xl">Ești gata să îți propulsezi afacerea?</h2>
+      <p class="mt-3 text-neutral-400 max-w-xl mx-auto text-sm md:text-base">
+        Descoperă nivelul de maturitate digitală al companiei tale sau citește ultimele noutăți din tehnologie.
+      </p>
+      <div class="mt-8 flex flex-wrap justify-center gap-4">
+        <a href="/dashboard/chestionar" class="py-3 px-5 inline-flex justify-center items-center font-semibold rounded-xl bg-violet-500 text-white hover:bg-violet-600 transition text-sm no-underline shadow-xs">
+          Evaluează-ți Compania
+        </a>
+        <a href="/blog" class="py-3 px-5 inline-flex justify-center items-center font-semibold rounded-xl border border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 transition text-sm no-underline">
+          Citește Blogul
+        </a>
+      </div>
+    </div>
+  </section>
+</MainLayout>

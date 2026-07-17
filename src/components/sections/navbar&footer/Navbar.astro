@@ -1,0 +1,65 @@
+---
+import NavLink from '@components/ui/links/NavLink.astro';
+import Authentication from '../misc/Authentication.astro';
+import BrandLogo from '@components/BrandLogo.astro';
+import { prisma } from "@/lib/prisma";
+const cookieHeader = Astro.request.headers.get("cookie") || "";
+console.log("DEBUG: Cookie-urile trimise către server pe pagina", Astro.url.pathname, ":", cookieHeader);
+const sessionToken = Astro.cookies.get("auth_token")?.value;
+let currentUser = null;
+
+if (sessionToken) {
+  try {
+    currentUser = await prisma.session.findUnique({
+      where: { id: sessionToken },
+      include: { user: { include: { role: true } } }
+    });
+  } catch (e) {
+    console.error("Eroare sesiune:", e);
+  }
+}
+---
+
+<header class="sticky inset-x-0 top-4 z-50 flex w-full flex-wrap text-sm">
+  <nav class="relative mx-2 w-full rounded-[36px] border border-yellow-100/40 bg-yellow-50/60 px-4 py-3 backdrop-blur-md md:flex md:items-center md:justify-between">
+    <div class="flex items-center justify-between">
+      <a href="/"><BrandLogo class="h-auto w-24" /></a>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <a href="/dashboard/chestionar" class="font-medium text-violet-600 dark:text-violet-400">Chestionarul</a>
+      <a href="/blog" class="font-medium">Blog</a>
+      {currentUser && (
+        <a href="/dashboard/istoric" class="font-medium text-violet-600 dark:text-violet-400">Istoric</a>
+      )}
+      
+      {currentUser ? (
+        <div class="flex items-center gap-2 bg-white px-3 py-1 rounded-full shadow-sm">
+          <span class="text-xs font-bold truncate max-w-[100px]">{currentUser.user.email}</span>
+          <button id="logout-btn" class="text-xs text-red-600 font-bold">❌</button>
+        </div>
+      ) : (
+        <Authentication />
+      )}
+    </div>
+  </nav>
+</header>
+
+<script>
+  document.getElementById('logout-btn')?.addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/';
+  });
+</script>
+<script>
+  const btn = document.getElementById('btn-logout');
+  btn?.addEventListener('click', async () => {
+    // Apelăm ruta corectă definită mai sus
+    const response = await fetch('/api/auth/logout', { method: 'POST' });
+    
+    if (response.ok) {
+       // Redirectăm către pagina principală după delogare
+       window.location.href = '/';
+    }
+  });
+</script>
