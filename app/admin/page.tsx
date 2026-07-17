@@ -86,27 +86,27 @@ export default async function AdminPage() {
     }),
     // Leads per day (last 30 days) for area chart
     user.role === "ADMIN"
-      ? prisma.$queryRaw<{ date: string; count: bigint }[]>`
+      ? prisma.$queryRaw<{ date: string; count: number }[]>`
           SELECT
-            DATE("createdAt")::text AS date,
-            COUNT(*)::bigint AS count
+            DATE("createdAt") AS date,
+            CAST(COUNT(*) AS INTEGER) AS count
           FROM leads
           WHERE "createdAt" >= ${thirtyDaysAgo}
           GROUP BY DATE("createdAt")
           ORDER BY DATE("createdAt") ASC
         `
       : accessibleQIds.length > 0
-        ? prisma.$queryRaw<{ date: string; count: bigint }[]>`
+        ? prisma.$queryRaw<{ date: string; count: number }[]>`
             SELECT
-              DATE("createdAt")::text AS date,
-              COUNT(*)::bigint AS count
+              DATE("createdAt") AS date,
+              CAST(COUNT(*) AS INTEGER) AS count
             FROM leads
             WHERE "createdAt" >= ${thirtyDaysAgo}
-              AND "questionnaireId" = ANY(${accessibleQIds})
+              AND "questionnaireId" IN (${Prisma.join(accessibleQIds)})
             GROUP BY DATE("createdAt")
             ORDER BY DATE("createdAt") ASC
           `
-        : Promise.resolve([] as { date: string; count: bigint }[]),
+        : Promise.resolve([] as { date: string; count: number }[]),
   ]);
 
   // Build daily series

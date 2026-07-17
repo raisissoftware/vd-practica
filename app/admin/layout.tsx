@@ -32,7 +32,7 @@ export default async function AdminShellLayout({
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F8F9FC]">
+    <div className="flex h-screen w-full overflow-hidden bg-black">
       <AdminSidebar user={dbUser} />
       <main className="flex-1 overflow-auto">{children}</main>
     </div>

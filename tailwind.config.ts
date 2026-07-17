@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const { fontFamily } = require("tailwindcss/defaultTheme");
+const colors = require("tailwindcss/colors");
 
 const config = {
   darkMode: ["class"],
@@ -21,6 +22,13 @@ const config = {
     },
     extend: {
       colors: {
+        indigo: colors.yellow,
+        blue: colors.yellow,
+        sky: colors.yellow,
+        teal: colors.yellow,
+        violet: colors.yellow,
+        purple: colors.yellow,
+        pink: colors.yellow,
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
